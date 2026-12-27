@@ -9,7 +9,7 @@ type Result={rows:Point[];checked?:string;received?:Metric[];offline?:boolean};
 let cache:{until:number;request:Promise<Result>}|undefined;
 function load():Promise<Result>{
   if(cache&&cache.until>Date.now())return cache.request;
-  const request=fetch("/api/grand-park/prices",{signal:AbortSignal.timeout(8000)})
+  const request=fetch("/api/grand-park/prices",{cache:"no-cache",signal:AbortSignal.timeout(8000)})
     .then(async res=>{
       if(!res.ok)throw Error();
       const data:Result=await res.json();

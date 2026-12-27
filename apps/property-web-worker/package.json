@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@ancu/shared": "workspace:*",
+    "@mapbox/vector-tile": "2.0.5",
+    "pbf": "4.0.2",
     "@react-three/drei": "^10.0.6",
     "@react-three/fiber": "^9.1.2",
     "maplibre-gl": "^5.4.0",

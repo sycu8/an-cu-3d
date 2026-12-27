@@ -73,24 +73,7 @@ export default function MapPage() {
           cooperativeGestures?: boolean;
         } = {
           container,
-          style: {
-            version: 8,
-            sources: {
-              osm: {
-                type: "raster",
-                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-                tileSize: 256,
-                attribution: "© OpenStreetMap contributors",
-              },
-            },
-            layers: [
-              {
-                id: "osm",
-                type: "raster",
-                source: "osm",
-              },
-            ],
-          },
+          style: "https://tiles.openfreemap.org/styles/bright",
           center: HCMC_CENTER,
           zoom: 11,
         };
