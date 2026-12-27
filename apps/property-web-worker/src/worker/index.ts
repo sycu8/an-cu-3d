@@ -656,7 +656,7 @@ async function handleApi(
   if(path==="/api/grand-park/prices"&&request.method==="GET"){
     const data=await readSeries(env.ASSETS).catch(()=>null);
     if(!data)return json({error:"market_unavailable"},requestId,503,"no-store");
-    if(!data.checked&&new URL(request.url).hostname==="home.orangecloud.vn")ctx.waitUntil(bootstrapPrices(env.ASSETS));
+    if(!data.checked&&new URL(request.url).hostname==="home.orangecloud.vn")ctx?.waitUntil(bootstrapPrices(env.ASSETS));
     return json(data,requestId,200,"public, max-age=900");
   }
   if(path==="/api/grand-park/config"){

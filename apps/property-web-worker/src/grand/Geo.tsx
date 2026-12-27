@@ -1,3 +1,4 @@
+import {FlatMap} from "./Basemap";
 import {useEffect,useRef,useState} from "react";
 import type {Map as CityMap} from "maplibre-gl";
 import {estateCenters,towers} from "./locations";
@@ -98,19 +99,19 @@ export function Geo({name,center,tower,onTower,children}:Props){
       <button aria-expanded={loaded} onClick={()=>{open(!loaded);set("loading");inspect("")}}>{loaded?"Đóng bản đồ":"Mở bản đồ 3D"}</button>
     </div>
     {loaded&&<>
-      <div className="geo-controls">
+      {state!=="failed"&&<div className="geo-controls">
         <button disabled={state!=="ready"} aria-pressed={streets} onClick={()=>showStreets(!streets)}>Đường nội khu</button>
         <button disabled={state!=="ready"} aria-pressed={poi} onClick={()=>showPoi(!poi)}>Tiện ích</button>
         <button disabled={state!=="ready"} onClick={()=>flatten(!flat)}>{flat?"Góc nghiêng":"Nhìn từ trên"}</button>
         <button disabled={state!=="ready"} onClick={()=>{inspect("");current.current?.easeTo({center:[lng,lat],zoom,bearing:-22,pitch:flat?0:55})}}>Về toàn cảnh</button>
         {marker&&<button disabled={state!=="ready"} onClick={()=>current.current?.easeTo({center:[marker[0],marker[1]],zoom:17.7})}>Đến {tower}</button>}
-      </div>
+      </div>}
       {state==="loading"&&<p role="status">Đang tải bản đồ…</p>}
       <div ref={container} className="geo-canvas" hidden={state==="failed"}/>
-      {state==="failed"&&<div role="status">Chưa mở được lớp 3D. Cần WebGL 2 và kết nối đến OpenFreeMap. <button onClick={()=>{set("loading");retry(version+1)}}>Thử lại</button></div>}
+      {state==="failed"&&<div role="status">Chưa mở được lớp 3D. Cần WebGL 2 và kết nối đến OpenFreeMap. <button onClick={()=>{set("loading");retry(version+1)}}>Thử lại</button><FlatMap lng={lng} lat={lat} zoom={zoom}/></div>}
       {label&&<p aria-live="polite">{label}</p>}
-      {children}
-      <small>Chạm để xem tên, phóng gần để thấy đường và tiện ích. Tâm bản đồ gần đúng. Hình khối và chiều cao tùy dữ liệu cộng đồng, có thể thiếu công trình mới. <a target="_blank" rel="noreferrer" href={"https://www.openstreetmap.org/#map="+Math.floor(zoom)+"/"+lat+"/"+lng}>Mở bản đồ 2D ↗</a></small>
+      {state==="ready"&&children}
+      <small>Phóng gần để thấy đường và tiện ích. Tâm bản đồ gần đúng. Hình khối và chiều cao tùy dữ liệu cộng đồng, có thể thiếu công trình mới. <a target="_blank" rel="noreferrer" href={"https://www.openstreetmap.org/#map="+Math.floor(zoom)+"/"+lat+"/"+lng}>Mở bản đồ 2D ↗</a></small>
     </>}
     {!loaded&&<small>Xem đường nội khu, tiện ích và hình khối công trình trên OpenFreeMap.</small>}
   </section>

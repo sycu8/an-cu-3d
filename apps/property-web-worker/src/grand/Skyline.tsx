@@ -1,3 +1,4 @@
+import {Ground,Credit} from "./Basemap";
 import {useState} from "react";
 import {buildings} from "./atlas";
 import {towers} from "./locations";
@@ -6,6 +7,8 @@ import {towers} from "./locations";
 // Only centres have geographic meaning. The square slabs are symbols.
 export function Skyline({tower,floor,code,pick,enter}:{tower:string;floor:number;code?:string;pick:(t:string)=>void;enter:()=>void}){
   const [angle,rotate]=useState(-28);
+  const [ground,reveal]=useState(false);
+  const [missing,warn]=useState(false);
   const [near,zoom]=useState(false);
   const pin=towers[tower];
   const close=near&&pin;
@@ -23,6 +26,7 @@ export function Skyline({tower,floor,code,pick,enter}:{tower:string;floor:number
   const r=close?16:8;
   const step=close?3.25:1.49;
   return <div className="gp-board">
+    <div className="gp-row"><button aria-pressed={ground} onClick={()=>{reveal(!ground);warn(false)}}>{ground?"Ẩn nền đường":"Hiện nền đường và tiện ích"}</button></div>
     <svg viewBox="0 0 600 458" aria-label="Mô hình 3D các tòa có tọa độ · Grand Park">
       <defs>
         <pattern id="ac-grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M0 36V0H36" fill="none" stroke="#85ad99" strokeWidth=".8"/></pattern>
@@ -30,10 +34,11 @@ export function Skyline({tower,floor,code,pick,enter}:{tower:string;floor:number
       </defs>
       <rect width="600" height="458" rx="14" fill="url(#ac-sky)"/>
       <g transform={"translate(300 237) scale(1 .62) rotate("+angle+")"}><rect x="-610" y="-610" width="1220" height="1220" fill="url(#ac-grid)"/></g>
+      {ground&&<g opacity=".82"><Ground lng={cx} lat={cy} angle={angle} pitch={.62} scale={k} zoom={close?17:16} failed={()=>warn(true)}/></g>}
       {list.map(({x,y,t,n})=>{
         const active=t===tower,h=step*n;
         return <g key={t} transform={"translate("+x+" "+y+")"} onClick={()=>pick(t)} style={{cursor:"pointer"}}>
-          <title>{t} · {n} tầng</title>
+          <title>{t+" · "+n+" tầng"}</title>
           <path d={'M-'+r+' 0 l'+(-h*.53)+' '+(h*.29)+' '+r*2+' 0 L'+r+' 0Z'} fill="#214939" opacity=".14"/>
           <path d={'M-'+r+' 0l'+r+' '+r*.54+'v-'+h+'l-'+r+' -'+r*.54+'Z'} fill={active?"#a7572e":"#29564e"}/>
           <path d={'M'+r+' 0l-'+r+' '+r*.54+'v-'+h+'l'+r+' -'+r*.54+'Z'} fill={active?"#d38342":"#699784"}/>
@@ -47,8 +52,10 @@ export function Skyline({tower,floor,code,pick,enter}:{tower:string;floor:number
         <text y="-14" textAnchor="middle" fill="white" fontSize="17">{tower} · T{floor}</text>
       </g>}
       <g transform={'translate(48 52) rotate('+angle+')'}><path d="M0 -25L10 10L0 4L-10 10Z" fill="#173e36"/><text y="-26" textAnchor="middle" fontSize="16" fill="#173e36">B</text></g>
-      <text x="24" y="438" fontSize="16" fill="#21473d">The Rainbow · The Origami</text>
+      <rect x="12" y="414" width="230" height="33" fill="#edf5ec" rx="8"/><text x="24" y="438" fontSize="16" fill="#21473d">The Rainbow · The Origami</text>
     </svg>
+    <Credit/>
+    {missing&&ground&&<small>Một phần nền đường chưa tải được.</small>}
     <div className="gp-row"><label>Xoay khu nhà <input type="range" min="-180" max="180" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
       {pin&&<button onClick={()=>zoom(!near)}>{near?"Thu nhỏ":"Phóng gần tòa"}</button>}
     </div>
@@ -58,6 +65,6 @@ export function Skyline({tower,floor,code,pick,enter}:{tower:string;floor:number
     <p>{tower} · Tầng {floor}{code&&" · "+code}</p>
     {pin?<small>Dải sáng đánh dấu tầng. <a href={"https://mapcarta.com/vi/"+pin[2]} target="_blank" rel="noreferrer">Đối chiếu tâm tòa</a></small>:<small>Tòa này chưa có tọa độ đối chiếu.</small>}
     <button className="gp-main" onClick={enter}>Xem các căn tầng {floor} · {tower}</button>
-    <small>{Object.keys(towers).length}/{buildings.length} tòa có tâm tham khảo. Khối nhà và chiều cao minh họa. Vị trí từng căn xem trên hồ sơ tầng. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ODbL</small>
+    <small>{Object.keys(towers).length}/{buildings.length} tòa có tâm tham khảo. Khối nhà và chiều cao minh họa. Vị trí từng căn xem trên hồ sơ tầng.</small>
   </div>
 }

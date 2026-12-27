@@ -52,7 +52,7 @@ function Site({floor,tower,choose,code}:{code:string;floor:number;tower:string;c
       <svg viewBox="0 0 520 435" aria-label={"Mô hình khối tòa "+preview+" theo tầng, tỷ lệ minh họa"}>
         <ellipse cx="258" cy="362" rx="199" ry="50" fill="#bfd0ba"/>
         {floors.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*245/(top-3))+") scale(1 .34) rotate("+angle+") scale("+scale+") translate("+(-width/2)+" "+(-height/2)+")"} onClick={()=>choose(preview,n)} style={{cursor:"pointer"}}>
-          <title>{preview} · Tầng {n}</title>
+          <title>{preview+" · Tầng "+n}</title>
           {inventory(preview,n).map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill={n===at&&preview===tower&&u.code===code?"#8a251c":n===at?"#e58542":n===top?"#fffdf1":"#86b5a7"} stroke="#29594d" strokeWidth={1/scale}/>)}
         </g>)}
         <text x="16" y="31" fill="#1b564b" fontWeight="bold">{preview} · {districts[zone][0]}</text>

@@ -8,6 +8,9 @@ for(const width of [360,1280]){
       {zone:1,beds:2,day:"2026-11-24",metric:"sale",amount:2500,count:11}
     ]}}));
     await page.goto(url,{waitUntil:"domcontentloaded"});
+    await page.route("https://tile.openstreetmap.org/**",r=>r.abort());
+    await page.getByText("Hiện nền đường và tiện ích").click();
+    await expect(page.getByText("Một phần nền đường chưa tải được.")).toBeVisible();
     await page.getByLabel("Xoay khu nhà").fill("115");
     await page.getByLabel("Tòa có tọa độ").selectOption("S6.03");
     await page.getByText("Phóng gần tòa").click();
