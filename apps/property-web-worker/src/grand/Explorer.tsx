@@ -3,19 +3,19 @@ import {Measure,blankVisit,type Visit} from "./RoomMeasure";
 import {metric,checkSize} from "./measure";
 import {useRef,useEffect, useMemo, useState} from "react";
 import {Link, useSearchParams} from "react-router";
-import {blank, brochure, byCode, fmt, range, scenario, selection, slug, suitability, towerUrl, units, views, type Money, type Unit, type View} from "./inventory";
-import {buildPlan} from "./model";
+import {blank, fmt, range, scenario, slug, suitability, units, views, type Money, type Unit, type View} from "./inventory";
+import {inventory,levels,chooseAddress,planFor,reference,resolve,rainbow} from "./catalog";
+import {Directory,LevelMap} from "./Directory";
+import {Advisor} from "./Advisor";
 import {UnitScene} from "./Diagram";
 import "./explorer.css";
 
 const path="/projects/"+slug;
-const tabs=["Toàn khu","Mặt bằng tầng","Xem 2D","Xem 3D","Phân tích","So sánh"];
+const tabs=["Toàn khu","Mặt bằng tầng","Xem 2D","Xem 3D","Phân tích","So sánh","Tư vấn AI"];
 const fields:Record<keyof Money,string>={
   price:"Giá mua",setup:"Chi phí ban đầu khác",rent:"Giá thuê mỗi tháng",empty:"Số tháng trống mỗi năm",costs:"Chi phí mỗi tháng",debt:"Trả nợ mỗi tháng"
 };
-const source=<small>Tham khảo <a href={towerUrl}>Vinhomes Market</a> và <a href={brochure+"#page=2"}>bản vẽ tầng 3–25, trang 2</a> · Đối chiếu 27/12/2026. Mã theo bản vẽ, không thể hiện tình trạng mua bán.</small>;
-
-function Site({floor,choose}:{floor:number;choose:(n:number)=>void}){
+function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:string,n:number)=>void}){
   const [angle,rotate]=useState(32);
   const [zone,setZone]=useState(0);
   const [showTower,setTower]=useState(false);
@@ -28,12 +28,12 @@ function Site({floor,choose}:{floor:number;choose:(n:number)=>void}){
     <div className="gp-board">
       <svg viewBox="0 0 520 435" aria-label="Mô hình khối tòa S1.01 theo tầng, tỷ lệ minh họa">
         <ellipse cx="258" cy="362" rx="199" ry="50" fill="#bfd0ba"/>
-        {range.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*11)+") scale(1 .31) rotate("+angle+") scale(.71 .48) translate(-140 -330)"} onClick={()=>choose(n)} style={{cursor:"pointer"}}>
-          <path d="M4 16H85V103H102V23H182V283H163V296H274V664H104V428H131V405H85V426H4Z" stroke="#29594d" strokeWidth="3" fill={floor===n?"#e58542":n===25?"#fffdf1":"#86b5a7"}/>
+        {range.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*11)+") scale(1 .31) rotate("+angle+") scale(.71 .48) translate(-140 -330)"} onClick={()=>choose("S1.01",n)} style={{cursor:"pointer"}}>
+          <path d="M4 16H85V103H102V23H182V283H163V296H274V664H104V428H131V405H85V426H4Z" stroke="#29594d" strokeWidth="3" fill={(tower==="S1.01"?floor:3)===n?"#e58542":n===25?"#fffdf1":"#86b5a7"}/>
           {n===25&&units.map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill="#e1eadc" stroke="#78958b" strokeWidth="2"/>)}
         </g>)}
         <text x="16" y="31" fill="#1b564b" fontWeight="bold">S1.01 · The Rainbow</text>
-        <text x="16" y="55" fill="#885129">Tầng {floor}</text>
+        <text x="16" y="55" fill="#885129">Tầng {tower==="S1.01"?floor:3}</text>
       </svg>
       <label>Góc xoay <input type="range" min="0" max="360" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
     </div>
@@ -41,9 +41,7 @@ function Site({floor,choose}:{floor:number;choose:(n:number)=>void}){
   </div><div>
     <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{setZone(i);setTower(false)}}>{a}</button>)}</div>
     <p>{districts[zone][1]} <a href={"https://market.vinhomes.vn/"+districts[zone][2]}>Xem nguồn</a></p>
-    {zone===0?<><h3>The Rainbow · S1.01</h3><p>17 tòa trong 4 cụm S1, S2, S3 và S5. Đã có sơ đồ căn hộ của S1.01 ở cụm S1.</p>
-    <p>Phía đông bắc giáp S1.07, tây bắc giáp S1.03 và tây nam giáp đường Nguyễn Xiển.</p>
-    <button className="gp-main" onClick={()=>choose(floor)}>Chọn tòa S1.01 · Tầng {floor}</button></>:<p role="status">{districts[zone][0]} chưa có bộ bản vẽ từng tầng đã đối chiếu. Chọn The Rainbow để xem từng căn tại S1.01.</p>}
+    <Directory key={zone} zone={zone} initial={showTower?"S1.01":tower} floor={showTower&&tower!=="S1.01"?3:floor} choose={choose}/>
     <h3>Vị trí và tiện ích</h3><p>Xem đường vào dự án, công viên và các điểm xung quanh trước khi chọn căn.</p>
     <div className="gp-row"><Link to={"/map?project="+slug}>Mở bản đồ</Link><a href="https://market.vinhomes.vn/phan-khu/the-rainbow-vinhomes-grand-park">Tổng mặt bằng The Rainbow</a></div>
   </div></div>
@@ -75,7 +73,7 @@ function Finance({unit,value,change}:{unit:Unit;value:Money;change:(v:Money)=>vo
 }
 export default function Explorer(){
   const [params,set]=useSearchParams();
-  const active=selection(params);
+  const active=chooseAddress(params);
   // Select controls persist during router transitions. Apply quick changes
   // to the pending selection, not to the last rendered tab.
   const pending=useRef(active);
@@ -97,15 +95,18 @@ export default function Explorer(){
   const [money,setMoney]=useState<Record<string,Money>>({});
   const [saved,save]=useState<string[]>([]);
   const unit=active?.unit;
-  const local=useMemo(()=>unit?buildPlan(unit):null,[unit]);
-  const [remote,load]=useState<{key:string;doc:ReturnType<typeof buildPlan>}>();
-  const planKey=active?active.floor+"/"+active.unit.code:"";
+  const tower=active?.tower??"S1.01";
+  const floor=active?.floor??3;
+  const list=inventory(tower,floor);
+  const local=useMemo(()=>unit?planFor(tower,floor,unit):null,[tower,floor,unit]);
+  const [remote,load]=useState<{key:string;doc:ReturnType<typeof planFor>}>();
+  const planKey=active?tower+"/"+floor+"/"+active.unit.code:"";
   const wantsPlan=active?.view==="2d"||active?.view==="3d";
   useEffect(()=>{
     if(!wantsPlan||!local)return;
     const controller=new AbortController();
-    fetch("/api/projects/"+slug+"/S1.01/"+planKey,{signal:controller.signal})
-      .then(async response=>response.ok?await response.json() as {doc:ReturnType<typeof buildPlan>}:null)
+    fetch("/api/projects/"+slug+"/"+planKey,{signal:controller.signal})
+      .then(async response=>response.ok?await response.json() as {doc:ReturnType<typeof planFor>}:null)
       .then(result=>{
         if(!controller.signal.aborted&&result&&JSON.stringify(result.doc)===JSON.stringify(local))
           load({key:planKey,doc:result.doc});
@@ -114,11 +115,15 @@ export default function Explorer(){
   },[planKey,local,wantsPlan]);
   const doc=remote?.key===planKey?remote.doc:local;
   if(!active||!unit||!doc)return <div className="container page-header"><h1>Không tìm thấy căn theo lựa chọn này</h1><Link to={path+"/3d"}>Về sơ đồ Grand Park</Link></div>;
-  const {view,floor}=active;
-  const key=floor+"/"+unit.code;
-  function go(v:View,u=active!.unit,n=floor){
-    pending.current={unit:u,view:v,floor:n};
-    set({tower:"S1.01",floor:String(n),unit:u.code,view:v});
+  const {view}=active;
+  const key=planKey;
+  function go(v:View,u=active!.unit,n=floor,t=tower){
+    const next=inventory(t,n);
+    const match=next.find(a=>a.code===u.code);
+    if(!match)v="floor";
+    u=match??next[0];
+    pending.current={tower:t,unit:u,view:v,floor:n};
+    set({tower:t,floor:String(n),unit:u.code,view:v});
   }
   const needs=<div><h3>Nhu cầu sử dụng</h3><div className="gp-row"><label>Phòng ngủ riêng <select value={need} onChange={e=>setNeed(+e.target.value)}>{[0,1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={office} onChange={e=>setOffice(e.target.checked)}/> Thêm phòng làm việc riêng</label></div></div>;
   const shortlist=<button disabled={!saved.includes(key)&&saved.length>=3} onClick={()=>save(saved.includes(key)?saved.filter(k=>k!==key):[...saved,key])}>{saved.includes(key)?"Bỏ khỏi so sánh":"Thêm vào so sánh"} · {saved.length}/3</button>;
@@ -127,19 +132,23 @@ export default function Explorer(){
     <small>{unit.kind.endsWith("+")?"Phần đa năng không tính là một phòng ngủ độc lập.":unit.beds===0?"Studio dùng chung không gian ngủ và sinh hoạt.":"Số phòng theo loại căn trong tài liệu."}</small></div>;
   return <div className="container gp">
     <Link to={path}>← Vinhomes Grand Park</Link>
-    <h1>{view==="site"?"Khám phá Grand Park":"S1.01 · Tầng "+floor+" · "+unit.code}</h1>
-    <div className="gp-row">
-      <span>The Rainbow · S1.01</span>
-      <label>Tầng <select value={floor} onChange={e=>{const p=pending.current??active;go(p.view,p.unit,+e.target.value)}}>{range.map(n=><option key={n}>{n}</option>)}</select></label>
-      <label>Căn <select aria-label="Mã căn" value={unit.code} onChange={e=>{const p=pending.current??active;go(p.view==="site"?"floor":p.view,byCode(e.target.value)!,p.floor)}}>{units.map(u=><option value={u.code} key={u.code}>{u.code} · {u.kind}</option>)}</select></label>
+    <h1>{view==="site"?"Khám phá Grand Park":tower+" · Tầng "+floor+" · "+unit.code}</h1>
+    <div className="gp-stack">
+      <label>Tòa The Rainbow <select aria-label="Tòa The Rainbow" value={tower} onChange={e=>{
+        const t=e.target.value;
+        const n=levels(t).includes(floor)?floor:3;
+        go("floor",unit,n,t)
+      }}>{rainbow.map(([t])=><option key={t}>{t}</option>)}</select></label>
+      <label>Tầng <select value={floor} onChange={e=>{const p=pending.current??active;go(p.view,p.unit,+e.target.value,p.tower)}}>{levels(tower).map(n=><option key={n}>{n}</option>)}</select></label>
+      <label>Căn <select aria-label="Mã căn" value={unit.code} onChange={e=>{const p=pending.current??active;go(p.view==="site"?"floor":p.view,inventory(p.tower,p.floor).find(u=>u.code===e.target.value)!,p.floor,p.tower)}}>{list.map(u=><option value={u.code} key={u.code}>{u.code} · {u.kind}</option>)}</select></label>
     </div>
     <nav className="gp-row" aria-label="Khám phá căn hộ">{views.map((v,i)=><button key={v} onClick={()=>go(v)} aria-pressed={view===v}>{tabs[i]}{v==="compare"&&saved.length?" ("+saved.length+")":""}</button>)}</nav>
-    {view==="site"&&<Site floor={floor} choose={n=>go("floor",unit,n)}/>}
-    {view==="floor"&&<div className="gp-grid"><Floor selected={unit} choose={u=>go("floor",u)}/><div><h2>19 căn trên tầng {floor}</h2>
-      <div className="gp-codes">{units.map(u=><button key={u.code} onClick={()=>go("floor",u)} aria-pressed={u===unit}>{u.code}</button>)}</div>{facts}
+    {view==="site"&&<Site floor={floor} tower={tower} choose={(t,n)=>go("floor",unit,n,t)}/>}
+    {view==="floor"&&<div className="gp-grid">{tower==="S1.01"?<Floor selected={unit} choose={u=>go("floor",u)}/>:<LevelMap tower={tower} floor={floor} code={unit.code} choose={c=>go("floor",list.find(u=>u.code===c)!)}/>}<div><h2>{list.length} căn trên tầng {floor}</h2>
+      <div className="gp-codes">{list.map(u=><button key={u.code} onClick={()=>go("floor",u)} aria-pressed={u===unit}>{u.code}</button>)}</div>{facts}
       <div className="gp-row"><button className="gp-main" onClick={()=>go("2d")}>Mở mặt bằng {unit.code}</button>{shortlist}</div></div></div>}
     {(view==="2d"||view==="3d")&&<div className="gp-grid"><UnitScene key={key} initialRoom={focus?.key===key?focus.room:undefined} report doc={doc} three={view==="3d"}/><div>
-      {facts}<h3>Bố trí minh họa</h3><p>Dựng lại từ sơ đồ tầng. Kích thước phòng, cửa và nội thất chưa được đo tại căn thực tế. Không dùng để đặt đóng đồ.</p>
+      {facts}<h3>Bố trí minh họa</h3><p>{tower==="S1.01"?"Dựng lại từ sơ đồ tầng.":"Mẫu nội thất theo loại "+unit.kind+". Hướng và vị trí phòng có thể khác căn này."} Kích thước phòng, cửa và nội thất chưa được đo tại căn thực tế. Không dùng để đặt đóng đồ.</p>
       <div className="gp-row"><button className="gp-main" onClick={()=>go("analysis")}>Phân tích căn này</button>{shortlist}</div>
     </div></div>}
     {view==="analysis"&&<div className="gp-grid"><div>{facts}{needs}<h3>{suitability(unit,need,office)}</h3>
@@ -147,7 +156,7 @@ export default function Explorer(){
       <p>Thông thủy bằng {fmt(unit.net/unit.gross*100)}% diện tích tim tường. Chênh lệch {fmt(unit.gross-unit.net)} m² do cách đo, không phản ánh diện tích lãng phí.</p>
       <Measure rooms={doc.rooms} value={visits[key]??blankVisit} change={v=>record({...visits,[key]:v})} show={room=>{target({key,room});go("2d")}}/>
       <h3>Khi đi xem căn</h3>
-      <button onClick={()=>go("floor")}>Xem vị trí căn so với thang</button>
+      <button onClick={()=>go("floor")}>Xem mặt bằng tầng</button>
       <p>{[1,11].includes(units.indexOf(unit)+1)?"Căn ở gần sảnh thang trên sơ đồ. Kiểm tra độ riêng tư khi mở cửa và tiếng người qua lại.":"Đi thử từ sảnh thang tới cửa căn, kiểm tra đường vận chuyển đồ cồng kềnh."} {unit.beds===0?"Kiểm tra chỗ ngăn bếp và giường.":"Đo khoảng mở cửa tủ, lối đi cạnh giường và chỗ đặt bàn."}</p>
       <p>Đối chiếu hướng ban công, nắng chiều và vật cản tại tầng {floor}. Chưa có số đo để kết luận tầm nhìn, tiếng ồn hoặc độ vừa của nội thất.</p>{shortlist}
       <h3>Quy hoạch và kết nối</h3>
@@ -157,13 +166,14 @@ export default function Explorer(){
     {view==="compare"&&<><h2>So sánh tối đa ba căn</h2>{needs}<div className="gp-row">{shortlist}<button onClick={()=>go("floor")}>Chọn trên mặt tầng</button></div>
       {saved.length<2&&<p>Chọn ít nhất hai căn để đối chiếu. Thay đổi tầng hoặc mã căn ở đầu trang rồi thêm vào so sánh.</p>}
       <div className="gp-compare">{saved.map(k=>{
-        const [level,code]=k.split("/");const u=byCode(code)!;const r=scenario(u,money[k]??blank);
+        const {tower:t,floor:level,unit:u}=resolve(k);const r=scenario(u,money[k]??blank);
         const visit=visits[k],fit=visit&&checkSize(visit.size);
-        return <article key={k}><h3>Tầng {level} · {code}</h3><p>{u.kind} · {fmt(u.net)} m² thông thủy</p><b>{suitability(u,need,office)}</b>
+        return <article key={k}><h3>{t} · Tầng {level} · {u.code}</h3><p>{u.kind} · {fmt(u.net)} m² thông thủy</p><b>{suitability(u,need,office)}</b>
         <p>{r?fmt(r.perM2)+" triệu/m² · "+fmt(r.annual)+" triệu/năm sau trả nợ · Lợi suất trước vay "+fmt(r.yield)+"%":"Chưa nhập đủ giả định tài chính."}</p>
         {fit&&<p>{visit.item} · {fit.ok?"Đủ chỗ":"Thiếu chỗ"} theo số đo đã nhập.</p>}
-        <small><a href={brochure+"#page=2"}>Loại căn và diện tích · trang 2</a> · Nhu cầu, giá và số đo do bạn nhập.</small>
-        <div className="gp-row"><button onClick={()=>go("analysis",u,+level)}>Xem phân tích</button><button onClick={()=>save(saved.filter(i=>i!==k))}>Bỏ căn</button></div></article>})}</div></>}
-    <footer>{source}</footer>
+        <small><a href={reference(t,level)}>Loại căn và diện tích</a> · Nhu cầu, giá và số đo do bạn nhập.</small>
+        <div className="gp-row"><button onClick={()=>go("analysis",u,level,t)}>Xem phân tích</button><button onClick={()=>save(saved.filter(i=>i!==k))}>Bỏ căn</button></div></article>})}</div></>}
+    <div hidden={view!=="advisor"}><Advisor tower={tower} floor={floor} needs={view==="advisor"?needs:null} rooms={need+Number(office)} office={office} money={money} open={(t,n,u,v)=>go(v,u,n,t)} saved={saved} save={save}/></div>
+    {view!=="site"&&<footer><small><a href={reference(tower,floor)} target="_blank" rel="noreferrer">Bản vẽ gốc · {tower} · tầng {floor}</a> · Mã theo hồ sơ tham khảo, không thể hiện tình trạng mua bán. Sơ đồ nội thất chỉ để minh họa.</small></footer>}
   </div>
 }

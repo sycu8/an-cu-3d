@@ -32,3 +32,12 @@
 .gp-measure h3{margin-top:0}
 .gp-measure label{max-width:100%}
 .gp-measure input[type=number]{box-sizing:border-box}
+.gp-ref{width:100%;max-height:24rem;object-fit:contain;border-radius:.6rem;background:white}
+.gp .gp-stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:.75rem}
+.gp-stack select{width:100%}
+.gp .gp-map-scroll{overflow:auto}
+.gp .gp-map-scroll svg{display:block;max-height:none;max-width:none}
+.gp [hidden]{display:none!important}
+.gp .gp-fields input[type=number]{box-sizing:border-box}
+.gp nav button:last-child{border-color:#97804a}
+@media(max-width:780px){.gp nav button:last-child{grid-column:span 3}.gp .gp-row button{max-width:100%;flex-shrink:1}}

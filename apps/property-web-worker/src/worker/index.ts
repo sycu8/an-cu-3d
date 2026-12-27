@@ -1,3 +1,5 @@
+import {advise} from "./advisor";
+import {inventory,planFor} from "../grand/catalog";
 import { planReviews, refreshPlans, publishedPlan } from "./plan-import";
 import { slugifyProjectName } from "@ancu/shared";
 import { getProjectBySlug, getProjectSummaries } from "../data/gamuda-projects";
@@ -646,6 +648,10 @@ async function handleApi(
   const admin = await handleAdmin(request, env, ctx, requestId);
   if (admin) return admin;
 
+  if(path==="/api/grand-park/advisor"&&request.method==="POST"){
+    const choice=await advise(request,env).catch(()=>null);
+    return json({choice},requestId,200,"no-store");
+  }
   if(path==="/api/grand-park/config"){
     return json({enabled:env.GRAND_PARK_ENABLED!=="0"},requestId,200,"no-store");
   }
@@ -653,10 +659,12 @@ async function handleApi(
   if(/^\/api\/grand-park\/events\/(open|plan|analysis|try-3d|fallback)$/.test(path)){
     return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
   }
-  const planPath = path.match(/^\/api\/projects\/vinhomes-grand-park\/S1\.01\/(\d{1,2})\/(CH-\d{2})$/);
+  const planPath = path.match(/^\/api\/projects\/vinhomes-grand-park\/(S[1235]\.0[1-7])\/(\d{1,2})\/(CH-\d{2})$/);
   if (planPath) {
     if(env.GRAND_PARK_ENABLED==="0")return json({error:"not_published"},requestId,404,"no-store");
-    const doc = await publishedPlan(env,Number(planPath[1]),planPath[2]).catch(()=>null);
+    const [,tower,level,code]=planPath;
+    const unit=inventory(tower,+level).find(u=>u.code===code);
+    const doc = !unit?null:tower==="S1.01"?await publishedPlan(env,+level,code).catch(()=>null):planFor(tower,+level,unit);
     if(!doc)return json({error:"not_published"},requestId,404,"no-store");
     return json({doc},requestId,200,"public, max-age=3600");
   }
@@ -779,7 +787,7 @@ export default {
         request.method !== "HEAD";
       const isPublicGet = request.method === "GET" || request.method === "HEAD";
 
-      if (!isPublicGet && !isAdminMutating) {
+      if (!isPublicGet && !isAdminMutating && !(path==="/api/grand-park/advisor" && request.method==="POST")) {
         response = methodNotAllowed(requestId);
       } else {
         const apiResponse = await handleApi(request, env, ctx, requestId);

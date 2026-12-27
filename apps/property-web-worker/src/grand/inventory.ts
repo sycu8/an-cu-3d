@@ -36,7 +36,7 @@ export const units = rows.map(([kind,gross,net,x,y,width,height,mx,my],i) => ({
 export type Unit = typeof units[number];
 export const byCode = (code: string) => units.find(u=>u.code===code);
 export const fmt = (n:number) => n.toLocaleString("vi-VN",{maximumFractionDigits:2});
-export const views = ["site","floor","2d","3d","analysis","compare"] as const;
+export const views = ["site","floor","2d","3d","analysis","compare","advisor"] as const;
 export type View = typeof views[number];
 export function selection(p:URLSearchParams) {
   const floor = Number(p.get("floor")??"3");

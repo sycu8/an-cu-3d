@@ -1,3 +1,4 @@
+import {walkable} from "./walk";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -26,6 +27,7 @@ interface FloorPlanViewerProps {
   focusRoomId?: string;
   roomOverlayOpacity: number;
   lightingPreset?: LightingPreset;
+  direction?:string;
   materialPalette?: MaterialPalette;
 }
 
@@ -90,8 +92,9 @@ function CameraRig({
 function WalkController({
   enabled,
   bounds,
-  focusPoint,
+  focusPoint,plan,direction,
 }: {
+  plan:FloorPlanDocument;direction?:string;
   enabled: boolean;
   bounds: ReturnType<typeof documentBounds>;
   focusPoint: [number, number, number];
@@ -103,6 +106,14 @@ function WalkController({
   const dragging = useRef(false);
   const last = useRef({ x: 0, y: 0 });
 
+  const [fx,,fz]=focusPoint;
+  useEffect(()=>{
+    if(!enabled)return;
+    const room=plan.rooms.find(r=>r.type==="living");
+    const [x,z]=walkable(plan,fx,fz)?[fx,fz]:room?roomCentroid(room.polygon):[fx,fz];
+    camera.position.set(x,1.6,z);
+    yaw.current=0;pitch.current=0;
+  },[camera,enabled,fx,fz,plan]);
   useEffect(() => {
     if (!enabled) return;
     const el = gl.domElement;
@@ -128,12 +139,16 @@ function WalkController({
       pitch.current = Math.max(-1.1, Math.min(1.1, pitch.current - dy * 0.003));
     };
     const keyDown = (e: KeyboardEvent) => {
+      if(e.target instanceof HTMLElement&&e.target.matches("input,select,textarea"))return;
+      if(e.code.startsWith("Arrow"))e.preventDefault();
       keys.current[e.code] = true;
     };
     const keyUp = (e: KeyboardEvent) => {
       keys.current[e.code] = false;
     };
 
+    const clear=()=>{keys.current={};dragging.current=false};
+    window.addEventListener("blur",clear);
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
@@ -141,6 +156,7 @@ function WalkController({
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
     return () => {
+      window.removeEventListener("blur",clear);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
@@ -152,15 +168,20 @@ function WalkController({
 
   useFrame((_, dt) => {
     if (!enabled) return;
-    const speed = (keys.current.ShiftLeft || keys.current.ShiftRight ? 4.2 : 2.2) * dt;
+    const speed = (keys.current.ShiftLeft || keys.current.ShiftRight ? 3.2 : 1.75) * Math.min(.04,dt);
     const forward = new THREE.Vector3(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
     const right = new THREE.Vector3(Math.cos(yaw.current), 0, -Math.sin(yaw.current));
     const pos = camera.position;
-    if (keys.current.KeyW || keys.current.ArrowUp) pos.addScaledVector(forward, speed);
-    if (keys.current.KeyS || keys.current.ArrowDown) pos.addScaledVector(forward, -speed);
-    if (keys.current.KeyA || keys.current.ArrowLeft) pos.addScaledVector(right, -speed);
-    if (keys.current.KeyD || keys.current.ArrowRight) pos.addScaledVector(right, speed);
-
+    const move=new THREE.Vector3();
+    if (keys.current.KeyW || keys.current.ArrowUp || direction==="up") move.add(forward);
+    if (keys.current.KeyS || keys.current.ArrowDown || direction==="down") move.sub(forward);
+    if (keys.current.KeyA || keys.current.ArrowLeft || direction==="left") move.sub(right);
+    if (keys.current.KeyD || keys.current.ArrowRight || direction==="right") move.add(right);
+    if(move.lengthSq()){
+      move.normalize().multiplyScalar(speed);
+      if(walkable(plan,pos.x+move.x,pos.z))pos.x+=move.x;
+      if(walkable(plan,pos.x,pos.z+move.z))pos.z+=move.z;
+    }
     pos.y = 1.6;
     pos.x = Math.min(bounds.maxX + 1, Math.max(bounds.minX - 1, pos.x));
     pos.z = Math.min(bounds.maxZ + 1, Math.max(bounds.minZ - 1, pos.z));
@@ -171,7 +192,7 @@ function WalkController({
       pos.z - Math.cos(yaw.current) * Math.cos(pitch.current),
     );
     camera.lookAt(look);
-    void focusPoint;
+
   });
 
   return null;
@@ -293,10 +314,12 @@ export function FloorPlanViewer({
   showCeilings = false,
   focusRoomId,
   roomOverlayOpacity,
-  lightingPreset = "day",
+  lightingPreset = "day", direction,
   materialPalette,
 }: FloorPlanViewerProps) {
   const bounds = documentBounds(document);
+  const night=lightingPreset==="evening";
+  const sunset=lightingPreset==="golden_hour";
   const webgl = hasWebGL();
   const isMobile = useMediaQuery("(max-width: 768px)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -312,8 +335,12 @@ export function FloorPlanViewer({
         return [x, 1, z];
       }
     }
+    if(mode==="walk"){
+      const room=document.rooms.find(r=>r.type==="living");
+      if(room){const [x,z]=roomCentroid(room.polygon);return [x,1,z+.37]}
+    }
     return [bounds.cx, 1, bounds.cz];
-  }, [bounds.cx, bounds.cz, document.rooms, focusRoomId]);
+  }, [bounds.cx, bounds.cz, document.rooms, focusRoomId,mode]);
 
   if (!webgl) {
     return (
@@ -338,9 +365,15 @@ export function FloorPlanViewer({
             groundColor={lighting.groundColor}
             intensity={0.45}
           />
+          {night&&document.rooms.filter(r=>r.type==="living"||r.type==="bedroom"||r.type==="kitchen").map(r=>{
+            const [x,z]=roomCentroid(r.polygon);
+            return <pointLight key={r.id} position={[x,2.35,z]} intensity={8} distance={5} decay={1.6} color="#ffcf94"/>;
+          })}
           <directionalLight
-            position={[10, 15, 8]}
-            intensity={lighting.directional}
+            position={sunset?[15,5,-6]:[10,15,8]}
+            intensity={lighting.directional*1.65}
+            shadow-normalBias={.025}
+            shadow-bias={-.0002}
             color={lighting.sunColor}
             castShadow={!isMobile}
             shadow-mapSize-width={1024}
@@ -355,7 +388,7 @@ export function FloorPlanViewer({
             document={document}
             showFurniture={showFurniture}
             showLabels={showLabels}
-            showCeilings={showCeilings && mode !== "top"}
+            showCeilings={showCeilings && mode !== "top"} walk={mode==="walk"} night={night}
             focusRoomId={focusRoomId}
             roomOverlayOpacity={roomOverlayOpacity}
             materialPalette={materialPalette}
@@ -371,7 +404,7 @@ export function FloorPlanViewer({
             />
           ) : null}
           {mode === "walk" ? (
-            <WalkController enabled bounds={bounds} focusPoint={orbitTarget} />
+            <WalkController enabled plan={document} direction={direction} bounds={bounds} focusPoint={orbitTarget} />
           ) : (
             <OrbitControls
               target={orbitTarget}
