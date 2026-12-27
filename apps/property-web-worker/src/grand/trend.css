@@ -1,0 +1,12 @@
+.at-area{padding:0 1rem 1rem;margin-top:1rem;border:1px solid #cadbd1;background:#fff;border-radius:1rem}
+.ac-trend{line-height:1.5;font-size:.94rem;margin-block:1rem;min-width:0}
+.ac-trend small{display:block;margin:.35rem 0;font-size:.8rem}
+.at-pair,.at-bars{display:grid;gap:.5rem;grid-template-columns:1fr 1fr;margin-bottom:.8rem}
+.ac-trend .at-pair button{padding:.7rem;text-align:left;min-width:0;font-size:.85rem}
+.at-pair strong{display:block;font-size:clamp(1rem,2vw,1.25rem)}
+.ac-trend button[aria-pressed=true] small{color:white}
+.at-bars{grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;margin:.5rem 0;background:repeating-linear-gradient(to bottom,#ccdcd6 0 1px,transparent 1px 30px)}
+.ac-trend .at-bars button{border:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;background:transparent;min-width:0;height:135px;padding:3px 0;font-size:.75rem;border-radius:.35rem}
+.ac-trend .at-bars button[aria-pressed=true]{background:#e1efe9;color:#163b35;box-shadow:inset 0 0 0 1px #689489;font-weight:bold}
+.at-bars span{width:62%;border-radius:4px 4px 0 0}
+.at-read{padding:.65rem;background:#f1f5ef;border-radius:.5rem}

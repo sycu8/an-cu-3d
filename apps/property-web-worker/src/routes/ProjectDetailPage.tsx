@@ -1,3 +1,4 @@
+import {Geo} from "../grand/Geo";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
@@ -183,6 +184,7 @@ export default function ProjectDetailPage() {
             </p>
           </header>
 
+          {typeof project.longitude==="number"&&typeof project.latitude==="number"&&<Geo key={project.slug} name={project.name} center={project.slug==="vinhomes-grand-park"?[106.839,10.8405,14.7]:[project.longitude,project.latitude,15]}/>}
           {project.slug === "vinhomes-grand-park" && (
             <article className="masterplan-precinct">
               <h3>Grand Park · 49 tòa căn hộ</h3>

@@ -1,3 +1,4 @@
+import {EstateMap} from "../grand/Geo";
 import { Link, useSearchParams } from "react-router";
 import { useState } from "react";
 import "./Estates.css";
@@ -61,6 +62,7 @@ export function Estates(){
         <div className="ac-kicker">{e.city} · Vinhomes</div>
         <h2>{e.name}</h2><b>{e.area}</b><p>{e[kind]}</p>
         {current&&<>
+<EstateMap id={e.id} name={e.name}/>
           <h3>Khi xem nhà</h3><p>{e.check}</p>
           <p>Kiểm tra giấy tờ lô đất, diện tích được xây, quy định sửa mặt ngoài và phần bàn giao. Trang này chưa có bản vẽ từng lô hoặc giá bán đã xác nhận.</p>
           <div className="ac-links"><Link to="/tools/loan">Tính khoản vay →</Link>{e.id==="manhattan"&&<Link to="/projects/vinhomes-grand-park/3d">Xem toàn khu →</Link>}
