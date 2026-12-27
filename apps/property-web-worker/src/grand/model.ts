@@ -5,7 +5,11 @@ export type Zone = [Room["type"],number,number,number,number];
 type Plan = {w:number; h:number; entry:number; zones:Zone[]};
 // Original simplified room diagrams based on page 2. Coordinates are local
 // proportions, never measurements. "Plus" areas are not counted as bedrooms.
-const plans:Record<Kind,Plan>={
+const plans:Record<Exclude<Kind,"3PN+">,Plan>={
+  "1PN":{w:6.5,h:5.3,entry:1.2,zones:[
+    ["balcony",0,0,1,2.7],["living",1,0,3,2.7],["kitchen",4,0,2.5,2.7],
+    ["bedroom",0,2.7,3.6,2.6],["corridor",3.6,2.7,1,2.6],["bathroom",4.6,2.7,1.9,2.6],
+  ]},
   "2PN+":{w:7,h:8.4,entry:1.7,zones:[
     ["balcony",0,0,1,2.8],["living",1,0,3.1,2.8],["kitchen",4.1,0,2.9,2.8],
     ["other",0,2.8,3.1,2.4],["corridor",3.1,2.8,1.1,3.6],
@@ -36,7 +40,7 @@ const plans:Record<Kind,Plan>={
 };
 export const names:Record<Room["type"],string>={living:"Khách",bedroom:"PN",balcony:"Lô gia",other:"Đa năng",kitchen:"Bếp",corridor:"Lối đi",bathroom:"WC",storage:"Kho"};
 export function buildPlan(u:Unit, raw?:Plan):FloorPlanDocument {
-  const {w,h,entry,zones}=raw??plans[u.kind];
+  const {w,h,entry,zones}=raw??plans[u.kind==="3PN+"?"3PN":u.kind];
   const at=(x:number,y:number):[number,number]=>[u.mx?w-x:x,u.my?h-y:y];
   const rooms:Room[]=[],walls:Wall[]=[],doors:FloorPlanDocument["doors"]=[],windows:FloorPlanDocument["windows"]=[],furniture:FloorPlanDocument["furniture"]=[];
   function wall(a:number,b:number,c:number,d:number,exterior=false){

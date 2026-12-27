@@ -659,7 +659,7 @@ async function handleApi(
   if(/^\/api\/grand-park\/events\/(open|plan|analysis|try-3d|fallback)$/.test(path)){
     return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
   }
-  const planPath = path.match(/^\/api\/projects\/vinhomes-grand-park\/(S[1235]\.0[1-7])\/(\d{1,2})\/(CH-\d{2})$/);
+  const planPath = path.match(/^\/api\/projects\/vinhomes-grand-park\/(S(?:[1235-9]|10)\.0[1-7]|BE[123567]|GH[12356])\/(\d{1,2})\/(CH-\d{2})$/);
   if (planPath) {
     if(env.GRAND_PARK_ENABLED==="0")return json({error:"not_published"},requestId,404,"no-store");
     const [,tower,level,code]=planPath;

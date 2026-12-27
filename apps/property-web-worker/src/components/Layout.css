@@ -197,3 +197,12 @@
     color: var(--color-teal-800);
   }
 }
+
+.layout{--color-bg-primary:#fbfaf6;--color-bg-secondary:#f0f3ed;--color-teal-900:#103f3a;--color-teal-700:#15554d;--color-text-primary:#153732;--max-width:1260px;background:var(--color-bg-primary);color:var(--color-text-primary);min-height:100vh}
+.layout .site-header{background:#fbfaf6fa;backdrop-filter:none;border-bottom:1px solid #17383116}
+.layout .brand{gap:.48rem;white-space:nowrap;font-family:Literata,Georgia,serif;font-weight:700;letter-spacing:-.045em;font-size:1.56rem}
+.layout .brand span{font:700 .78rem "Be Vietnam Pro",sans-serif;color:#974b29;letter-spacing:.02em;border:1px solid #c99570;padding:.18rem .25rem;border-radius:5px}
+.main-nav .ac-launch{color:white;background:#103f3a;border:none;padding:.7rem 1.1rem;border-radius:32px}
+.main-nav .ac-launch:hover{color:#fff;background:#205d53}
+.layout :focus-visible{outline:3px solid #cf773c;outline-offset:4px}
+@media(max-width:820px){.main-nav{height:calc(100dvh - var(--header-height));inset-block-end:auto}.main-nav .ac-launch{margin-top:1rem;justify-content:center}.layout .brand img{width:36px;height:36px}}

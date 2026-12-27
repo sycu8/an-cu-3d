@@ -1,33 +1,39 @@
+import {schedules,sources} from "./schedules";
 import {buildings,pages,sheets} from "./atlas";
 import {brochure,units,type Unit,type Kind} from "./inventory";
+import {layout} from "./geometry";
 import {buildPlan} from "./model";
 
 export const rainbow=buildings.filter(b=>b[1]===0);
-export const kinds:Kind[]=["Studio","1PN+","2PN","2PN+","3PN"];
+export const kinds:Kind[]=["Studio","1PN+","2PN","2PN+","3PN","1PN","3PN+"];
 export function levels(tower:string){
+  const extra=schedules.filter(r=>r[0]===tower);
+  if(extra.length)return extra.flatMap(([,lo,hi])=>Array.from({length:hi-lo+1},(_,i)=>lo+i));
   const max=rainbow.find(b=>b[0]===tower)?.[2]??0;
   return Array.from({length:Math.max(0,max-2)},(_,i)=>i+3);
 }
 const catalog=new Map<string,Unit[]>();
 export function sheet(tower:string,n:number){
   if(!Number.isInteger(n))return;
-  return pages.find(r=>r[0]===tower&&r[1]===n&&r[2]===n)
+  return schedules.find(r=>r[0]===tower&&r[1]<=n&&n<=r[2])??pages.find(r=>r[0]===tower&&r[1]===n&&r[2]===n)
     ??pages.find(r=>r[0]===tower&&r[1]<=n&&n<=r[2]);
 }
 export function reference(tower:string,n:number){
   const p=sheet(tower,n);
-  return p?brochure.replace("S1-",tower.slice(0,2)+"-")+"#page="+p[3]:"";
+  return p?(sources[tower]??brochure.replace("S1-",tower.slice(0,2)+"-"))+"#page="+p[3]:"";
 }
 export function inventory(tower:string,n:number):Unit[]{
   const page=sheet(tower,n);
   if(!page)return [];
   if(tower==="S1.01")return units;
-  const id=tower+"/"+page[3];
+  const id=tower+"/"+page[1]+"/"+page[3];
   const cached=catalog.get(id);
   if(cached)return cached;
-  const list=sheets[page[4]].map(([number,t,gross,net])=>{
+  const extra=typeof page[4]!=="number";
+  const list=(typeof page[4]==="number"?sheets[page[4]]:page[4]).map(([number,t,gross,net])=>{
     const kind=kinds[t];
-    const slot=position(tower,number);
+    const i=number-1;
+    const slot=extra?{x:(i%5)*82,y:Math.floor(i/5)*62,width:77,height:56,mx:false,my:false}:position(tower,number);
     return {code:"CH-"+String(number).padStart(2,"0"),kind,gross:gross/10,net:net/10,
       beds:kind==="Studio"?0:Number(kind[0]),...slot};
   });
@@ -54,8 +60,8 @@ function position(tower:string,c:number){
   return {x:x*82,y:y*62,width:77,height:56,mx:false,my:false};
 }
 export function planFor(tower:string,n:number,unit:Unit){
-  const doc=buildPlan(unit);
-  if(tower==="S1.01")return doc;
+  if(tower==="S1.01")return buildPlan(unit);
+  const doc=layout(tower,unit);
   doc.id=tower+"-"+n+"-"+unit.code;
   doc.label=tower+" · "+unit.code+" · Mẫu "+unit.kind;
   doc.source={...doc.source,buildingId:tower,sourceUrl:reference(tower,n)};

@@ -1,3 +1,4 @@
+import mark from "../assets/mark.svg";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { BRAND, TAGLINE } from "@ancu/shared";
@@ -34,8 +35,8 @@ export function Layout() {
       </a>
       <header className="site-header">
         <div className="container header-inner">
-          <Link to="/" className="brand" onClick={closeMenu}>
-            {BRAND}
+          <Link to="/" className="brand" aria-label={BRAND} onClick={closeMenu}>
+            <img src={mark} width="42" height="42" alt=""/>An Cư <span>3D</span>
           </Link>
           <button
             type="button"
@@ -68,6 +69,7 @@ export function Layout() {
             <NavLink to="/blog" onClick={closeMenu} className={({ isActive }) => (isActive ? "active" : "")}>
               Blog
             </NavLink>
+            <Link className="ac-launch" to="/projects/vinhomes-grand-park/3d" onClick={closeMenu}>Khám phá 3D ↗</Link>
           </nav>
         </div>
       </header>
@@ -77,7 +79,7 @@ export function Layout() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <p className="footer-brand">{BRAND}</p>
+            <Link className="brand" aria-label={BRAND} to="/"><img src={mark} width="42" height="42" alt=""/>An Cư <span>3D</span></Link>
             <p className="footer-tagline">{TAGLINE}</p>
           </div>
           <nav className="footer-links" aria-label="Trang trong AnCư">
@@ -100,8 +102,7 @@ export function Layout() {
             </nav>
           </div>
           <p className="footer-note">
-            Explore. Compare. Decide. — Dữ liệu chưa xác minh được ghi rõ hoặc ẩn; không
-            trình bày placeholder như sự thật. AnCư 3D là một phần của Orange Cloud, dự án
+            Dữ liệu tham khảo có ghi nguồn. An Cư 3D là một phần của Orange Cloud, dự án
             cá nhân, không phải sản phẩm của Cloudflare, Inc.
           </p>
         </div>

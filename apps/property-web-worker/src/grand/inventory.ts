@@ -4,7 +4,7 @@ export const slug = "vinhomes-grand-park";
 export const brochure = "https://dongtayland.vn/wp-content/uploads/2019/07/M%E1%BA%B7t-b%E1%BA%B1ng-chi-ti%E1%BA%BFt-ph%C3%A2n-khu-S1-The-Rain-Bow-Vinhomes-Grand-Park.pdf";
 export const towerUrl = "https://market.vinhomes.vn/toa-nha/s1-01-vinhomes-grand-park";
 export const range = Array.from({ length: 23 }, (_, i) => i + 3);
-export type Kind = "Studio" | "1PN+" | "2PN" | "2PN+" | "3PN";
+export type Kind = "Studio" | "1PN+" | "2PN" | "2PN+" | "3PN" | "1PN" | "3PN+";
 type Row = [Kind, number, number, number, number, number, number, boolean, boolean];
 const rows: Row[] = [
   // type, gross, net, x, y, width, height, mirror X, mirror Y

@@ -99,7 +99,7 @@ export default function ProjectDetailPage() {
     project.apartmentTypes.length
       ? {
           label: "Loại căn",
-          value: project.slug === "vinhomes-grand-park" ? "Studio · 1 PN+ · 2 PN · 2 PN+ · 3 PN (The Rainbow)" : project.apartmentTypes
+          value: project.slug === "vinhomes-grand-park" ? "Studio · 1–3 phòng ngủ · Nhà phố · Biệt thự" : project.apartmentTypes
             .map((a) => bedroomLabel(a.bedrooms))
             .filter((v, i, arr) => arr.indexOf(v) === i)
             .join(" · "),
@@ -185,9 +185,9 @@ export default function ProjectDetailPage() {
 
           {project.slug === "vinhomes-grand-park" && (
             <article className="masterplan-precinct">
-              <h3>The Rainbow · 17 tòa</h3>
+              <h3>Grand Park · 49 tòa căn hộ</h3>
               <p>Chọn tòa, tầng và mã căn theo bản vẽ. Xem sơ đồ, thử nội thất và so sánh dòng tiền.</p>
-              <Link className="btn btn-primary" to={exploreHref}>Mở mặt bằng tầng</Link>
+              <Link className="btn btn-primary" to={exploreHref}>Mở mặt bằng tầng</Link>{" "} <Link className="btn btn-secondary" to="/projects?type=villa&estate=manhattan">Xem biệt thự</Link>
             </article>
           )}
           {precincts.length > 0 ? (

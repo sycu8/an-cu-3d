@@ -27,7 +27,7 @@ it("indexes each documented Rainbow floor exactly once and separates other distr
   expect(inventory("S5.01",20)).toHaveLength(23);
   expect(inventory("S5.01",34)).toHaveLength(0);
   expect(chooseAddress(new URLSearchParams("tower=S1.02&floor=20&unit=CH-06"))).toBeNull();
-  expect(chooseAddress(new URLSearchParams("tower=BE1&unit=CH-01"))).toBeNull();
+  expect(chooseAddress(new URLSearchParams("tower=BE1&floor=14&unit=CH-01"))).toBeNull();
   expect(inventory("S1.03",3)[0].net).toBe(28);
   expect(inventory("S1.01",3)[0].net).toBe(63.4);
 });
@@ -57,4 +57,46 @@ it("accepts only anonymous numeric options and returns a constrained selection",
   const run=async(options:unknown)=>worker.fetch(new Request("https://home.orangecloud.vn/api/grand-park/advisor",{method:"POST",headers:{"Origin":"https://home.orangecloud.vn","Content-Type":"application/json","Content-Length":"92"},body:JSON.stringify({goal:"home",people:2,office:false,options})}),{AI:{run:async()=>({choices:[{message:{content:JSON.stringify({pick:0,check:"fees",extra:"ignored"})}}]})}} as unknown as Env);
   expect(await (await run([["prompt",2,3,4]])).json()).toEqual({choice:null});
   expect(await (await run([[2,58,1,0]])).json()).toEqual({choice:{pick:0,check:"fees"}});
+});
+
+it("indexes only the published address ranges in all four districts",()=>{
+  let total=0;
+  for(const [name,district] of buildings){
+    if(district===0)continue;
+    const floors=levels(name);
+    expect(floors.length).toBeGreaterThan(0);
+    expect(new Set(floors).size).toBe(floors.length);
+    for(const f of floors){
+      const options=inventory(name,f);
+      expect(new Set(options.map(unit=>unit.code)).size).toBe(options.length);
+      for(const unit of options){
+        total++;
+        if(!unit.kind||unit.gross<=unit.net||unit.net<20)throw Error(name+unit.code);
+      }
+    }
+  }
+  expect(total).toBe(16104);
+  expect(inventory("BE2",14)).toHaveLength(0);
+  expect(inventory("BE2",15)).toHaveLength(15);
+  expect(inventory("GH3",20)).toHaveLength(22);
+  expect(inventory("GH3",21)).toHaveLength(30);
+  expect(inventory("S10.02",3)).toHaveLength(9);
+  expect(inventory("S10.02",4)).toHaveLength(21);
+});
+it("scales polygon area, reflects the entrance and preserves room access",()=>{
+  for(const u of inventory("S6.03",12)){
+    const doc=planFor("S6.03",12,u);
+    const area=doc.rooms.reduce((sum,r)=>{
+      const [a,,b]=r.polygon;
+      return sum+Math.abs((b[0]-a[0])*(b[1]-a[1]));
+    },0);
+    expect(area).toBeCloseTo(u.net,4);
+    expect(doc.rooms.filter(r=>r.type==="bedroom")).toHaveLength(u.beds);
+    for(const r of doc.rooms.filter(r=>["bedroom","bathroom","balcony"].includes(r.type)))
+      expect(doc.doors.some(d=>d.connectsRoomIds?.includes(r.id)),u.code+"/"+r.id).toBe(true);
+    if(["CH-01","CH-08"].includes(u.code)){
+      const entry=doc.walls.find(w=>w.id===doc.doors[0].wallId)!;
+      expect(entry.start[1]===0).toBe(u.code==="CH-08");
+    }
+  }
 });
