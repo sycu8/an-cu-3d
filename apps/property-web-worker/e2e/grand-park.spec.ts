@@ -63,3 +63,29 @@ test("Grand Park · project entry, tower controls and 3D viewer",async({page})=>
   await expect(root.getByRole("button",{name:"PN 3"})).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("Grand Park · measurements, room link, mirrored unit, feature switch",async({page})=>{
+  await page.setViewportSize({width:360,height:850});
+  await page.goto(base+"/3d?floor=8&unit=CH-04&view=analysis",{waitUntil:"domcontentloaded"});
+  const root=page.locator(".gp");
+  const click=(name:string)=>root.getByRole("button",{name,exact:true}).click();
+  for(const [label,num] of [["Rộng món đồ","160"],["Sâu món đồ","200"],["Rộng chỗ đặt","168"],["Sâu chỗ đặt","240"],["Lối đi phía trước","50"]]){
+    await root.getByLabel(label).fill(num);
+  }
+  await expect(root.getByText(/chiều sâu thiếu 10 cm/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await click("Xem PN 1 trên sơ đồ");
+  await expect(root.getByRole("button",{name:"PN 1"})).toHaveAttribute("aria-pressed","true");
+  await click("Phân tích");
+  await expect(root.getByLabel("Rộng món đồ")).toHaveValue("160");
+  await root.getByLabel("Mã căn").selectOption("CH-08");
+  await expect(root.locator("h1")).toContainText("CH-08");
+  await expect(root.getByLabel("Rộng món đồ")).toHaveValue("");
+  await root.getByLabel("Mã căn").selectOption("CH-04");
+  await expect(root.locator("h1")).toContainText("CH-04");
+  await expect(root.getByLabel("Rộng món đồ")).toHaveValue("160");
+  await page.route("**/api/grand-park/config",route=>route.fulfill({json:{enabled:false}}));
+  await page.reload({waitUntil:"domcontentloaded"});
+  await expect(page.getByText(/Trình xem căn hộ đang được bảo trì/)).toBeVisible();
+  await expect(root).toHaveCount(0);
+});

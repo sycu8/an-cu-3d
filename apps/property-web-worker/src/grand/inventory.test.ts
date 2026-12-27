@@ -63,3 +63,19 @@ describe("The Rainbow S1.01",()=>{
     expect(res.status).toBe(400);
   });
 });
+
+import {checkSize,emptySize} from "./measure";
+it("uses visit measurements only, budgeting for the requested walkway",()=>{
+  expect(checkSize(emptySize)).toBeNull();
+  const entered={width:"160",depth:"200",space:"168",length:"240",clearance:"50"};
+  expect(checkSize(entered)).toEqual({across:8,front:-10,ok:false});
+  expect(checkSize({...entered,clearance:"40"})?.ok).toBe(true);
+  expect(checkSize({...entered,depth:"-3"})).toBeNull();
+});
+it("can disable the pilot without editing any inventory",async()=>{
+  const get=(path:string)=>worker.fetch(new Request("https://home.orangecloud.vn/api/"+path),{GRAND_PARK_ENABLED:"0"} as Env);
+  expect(await (await get("grand-park/config")).json()).toMatchObject({enabled:false});
+  expect((await get("projects/vinhomes-grand-park/S1.01/3/CH-04")).status).toBe(404);
+  expect((await get("grand-park/events/plan")).status).toBe(204);
+  expect((await get("grand-park/events/user-price")).status).toBe(404);
+});

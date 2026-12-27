@@ -1,3 +1,4 @@
+import {metric} from "./measure";
 import { Component, lazy, Suspense, useState, useEffect, type ReactNode } from "react";
 import type { FloorPlanDocument, ViewerMode } from "../types";
 import { DEFAULT_MATERIAL_PALETTES } from "@ancu/shared";
@@ -35,8 +36,13 @@ export function Diagram({doc,focus,select,furniture=true,zoom=1}:{doc:FloorPlanD
     </svg>
   </div>
 }
-export function UnitScene({doc,three}:{doc:FloorPlanDocument;three:boolean}){
-  const [focus,select]=useState<string>();
+function FallbackEvent(){
+  useEffect(()=>metric("fallback"),[]);
+  return null;
+}
+export function UnitScene({doc,three,initialRoom,report}:{doc:FloorPlanDocument;three:boolean;initialRoom?:string;report?:boolean}){
+  const [focus,select]=useState<string|undefined>(initialRoom);
+  useEffect(()=>{if(three&&report)metric("try-3d")},[three,report]);
   const [furniture,toggle]=useState(true);
   const [mode,change]=useState<ViewerMode>("dollhouse");
   const [walls,show]=useState(true);
@@ -49,7 +55,7 @@ export function UnitScene({doc,three}:{doc:FloorPlanDocument;three:boolean}){
   };
   useEffect(()=>{if(three&&gpu===null)setGpu(supports())},[three,gpu]);
   const svg=<Diagram doc={doc} focus={focus} select={select} furniture={furniture} zoom={zoom}/>;
-  const fallback=<><p role="status">Thiết bị chưa hiển thị được 3D. Đang xem sơ đồ 2D của cùng căn.</p>{svg}</>;
+  const fallback=<>{report&&<FallbackEvent/>}<p role="status">Thiết bị chưa hiển thị được 3D. Đang xem sơ đồ 2D của cùng căn.</p>{svg}</>;
   const render3d=three&&gpu&&!lost;
   return <div className="gp-plan">
     <div className="gp-row">

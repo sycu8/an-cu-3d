@@ -13,3 +13,11 @@ Start at /projects/vinhomes-grand-park/3d. Links use tower=S1.01, floor=3..25, u
 ## Acceptance
 
 Run the repository CI suite including grand-park.spec.ts. On the canonical host open a shared unit link, switch floor and views, compare two units and confirm the 3D fallback with WebGL disabled. Confirm API reads return the matching unit and source and invalid addresses are rejected. Check the scheduled sync summary and review queue separately from the public catalog.
+
+## Pilot operations
+
+Set the public web Worker's GRAND_PARK_ENABLED to 0 to pause this route on reload and stop new plan reads at origin. The project page and floor brochure remain available. Remove the variable or set it to 1 to resume. If config is unreachable, the shipped public viewer remains available. This switch is not a means of revoking published information or cached copies.
+
+For a common time window group the web Worker's 204 request logs by path under /api/grand-park/events/. Divide plan and analysis counts separately by open for approximate view rates per Explorer mount. Divide fallback by try-3d for the share of attempts requiring SVG. Browsers with privacy signals or blocked requests and sampling affect counts. No form data, room, address, cookie or referrer is sent with these events. Do not interpret them as unique users.
+
+Furniture dimensions are per selection and session, in cm. Use measured clear floor space excluding door swing and obstructions. Only compare the selected rectangular orientation with the requested front clearance. Do not derive measurements from schematic geometry.
