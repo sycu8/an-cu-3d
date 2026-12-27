@@ -1,3 +1,4 @@
+import { Reviews } from "../grand/Reviews";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { BlogPost, ProjectBuildJob } from "@ancu/shared";
@@ -827,6 +828,7 @@ export default function AdminPage() {
                 id="admin-panel-tools"
                 aria-labelledby="admin-tab-tools"
               >
+                <Reviews headers={headers} />
                 <section className="admin-section">
                   <h2>2D → 3D assist</h2>
                   <form className="admin-stack" onSubmit={(e) => void onAssist(e)}>

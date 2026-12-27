@@ -1,5 +1,7 @@
+import { legacy, slug as pilot } from "../grand/inventory";
+import { Diagram } from "../grand/Diagram";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import {
   buildShowroomSharePath,
   DEFAULT_MATERIAL_PALETTES,
@@ -140,6 +142,7 @@ export default function ShowroomPage() {
     );
   }
 
+  if (project.slug === pilot) return <Navigate replace to={legacy(params.get("unit"), viewMode)} />;
   function setParam(key: string, value: string) {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -292,7 +295,8 @@ export default function ShowroomPage() {
         </section>
       ) : null}
 
-      {showWebgl && floorPlan ? (
+      {viewMode === "2d" && floorPlan && <Diagram doc={floorPlan} />}
+      {showWebgl && floorPlan && viewMode !== "2d" ? (
         <>
           {viewMode === "3d" ? (
             <div className="showroom-hotspots container">
@@ -318,13 +322,7 @@ export default function ShowroomPage() {
             <p className="container showroom-photo-note">{photoMaterial.notes}</p>
           ) : null}
 
-          {viewMode === "2d" || viewMode === "perspective" ? (
-            <p className="container viewer-hint">
-              {viewMode === "2d"
-                ? "Mặt bằng vector được đùn WebGL (tường có cửa/cửa sổ) — cùng nguồn dữ liệu với chế độ 3D."
-                : "Phối cảnh WebGL từ mặt bằng 2D đã vector hóa."}
-            </p>
-          ) : null}
+          {viewMode === "perspective" && <p className="container viewer-hint">Phối cảnh từ mặt bằng 2D.</p>}
 
           {(verification === "illustrative" || verification === "estimated") && (
             <p className="container viewer-hint" role="status">
@@ -341,10 +339,10 @@ export default function ShowroomPage() {
               <FloorPlanViewer
                 document={floorPlan}
                 mode={viewerMode}
-                showFurniture={viewMode !== "2d"}
+                showFurniture
                 showLabels
                 focusRoomId={focusRoomId}
-                roomOverlayOpacity={viewMode === "2d" ? 0.95 : 0.85}
+                roomOverlayOpacity={0.85}
                 lightingPreset={lighting}
                 materialPalette={palette}
               />

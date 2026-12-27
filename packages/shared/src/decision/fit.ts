@@ -178,28 +178,14 @@ function wfhComponent(input: UnitFitInput): FitComponent {
     return {
       key: "wfh",
       labelVi: "Làm việc tại nhà",
-      score: 1,
+      score: null,
       explainVi: "Không yêu cầu chỗ làm việc tại nhà.",
     };
   }
   const rooms = input.rooms ?? [];
   if (!input.floorplanVerified || rooms.length === 0) {
-    const beds = input.bedrooms;
-    if (beds == null) {
-      return {
-        key: "wfh",
-        labelVi: "Làm việc tại nhà",
-        score: null,
-        explainVi: "Chưa đủ dữ liệu để đánh giá chỗ WFH.",
-      };
-    }
-    const score = beds >= wfh + 1 ? 0.75 : beds >= wfh ? 0.5 : 0.3;
-    return {
-      key: "wfh",
-      labelVi: "Làm việc tại nhà",
-      score,
-      explainVi: `Ước lượng từ số PN (${beds}) cho ${wfh} người WFH — chưa có mặt bằng xác minh.`,
-    };
+    return { key:"wfh", labelVi:"Làm việc tại nhà", score:null,
+      explainVi:"Chưa có kích thước để kiểm tra vị trí đặt bàn." };
   }
 
   const deskRooms = rooms.filter(
@@ -225,26 +211,14 @@ function storageComponent(input: UnitFitInput): FitComponent {
     return {
       key: "storage",
       labelVi: "Lưu trữ",
-      score: hasStorage ? 1 : input.bedrooms && input.bedrooms >= 2 ? 0.55 : 0.35,
+      score: hasStorage ? 1 : null,
       explainVi: hasStorage
         ? "Có phòng/kho lưu trữ trên mặt bằng."
-        : "Không thấy kho riêng — dựa vào tủ trong phòng ngủ.",
+        : "Chưa xác định chỗ lưu trữ riêng.",
     };
   }
-  if (input.bedrooms == null) {
-    return {
-      key: "storage",
-      labelVi: "Lưu trữ",
-      score: null,
-      explainVi: "Chưa đủ dữ liệu lưu trữ.",
-    };
-  }
-  return {
-    key: "storage",
-    labelVi: "Lưu trữ",
-    score: input.bedrooms >= 2 ? 0.5 : 0.35,
-    explainVi: "Ước lượng sơ bộ từ số phòng ngủ — chưa có mặt bằng xác minh.",
-  };
+  return { key:"storage", labelVi:"Lưu trữ", score:null,
+    explainVi:"Chưa có mặt bằng xác minh để nhận xét chỗ lưu trữ." };
 }
 
 export function assessUnitFit(input: UnitFitInput): UnitFitAssessment {
@@ -255,7 +229,7 @@ export function assessUnitFit(input: UnitFitInput): UnitFitAssessment {
     storageComponent(input),
   ];
 
-  if (input.layoutEfficiency != null && Number.isFinite(input.layoutEfficiency)) {
+  if (input.floorplanVerified && input.layoutEfficiency != null && Number.isFinite(input.layoutEfficiency)) {
     const efficiency = Math.min(1, Math.max(0, input.layoutEfficiency));
     const layout = components.find((c) => c.key === "layout");
     if (layout?.score != null) {
