@@ -39,8 +39,8 @@ export function parsePrices(html:string,metric:Metric,today:string){
 }
 
 async function pull(metric:Metric,today:string){
-  const res=await fetch(feeds[metric],{redirect:"error",signal:AbortSignal.timeout(12000),headers:{Accept:"text/html"}});
-  if(!res.ok||!res.body||!res.headers.get("content-type")?.includes("text/html"))throw Error("feed unavailable");
+  const res=await fetch(feeds[metric],{redirect:"manual",signal:AbortSignal.timeout(12000),headers:{Accept:"text/html"}});
+  if(res.status!==200||!res.body||!res.headers.get("content-type")?.includes("text/html"))throw Error("feed unavailable");
   const decoder=new TextDecoder(),reader=res.body.getReader();
   let html="",bytes=0;
   for(;;){
@@ -76,6 +76,6 @@ export async function refreshPrices(bucket:R2Bucket,today=localDay()){
 // First production visit can warm the series once before tomorrow's cron.
 // Competing requests cannot reserve the same key. Later retries belong to cron.
 export async function bootstrapPrices(bucket:R2Bucket){
-  const lock=await bucket.put("grand-park/market-v1-started","1",{onlyIf:{etagDoesNotMatch:"*"}});
+  const lock=await bucket.put("grand-park/market-v1-direct-fetch-started","1",{onlyIf:{etagDoesNotMatch:"*"}});
   if(lock)await refreshPrices(bucket);
 }

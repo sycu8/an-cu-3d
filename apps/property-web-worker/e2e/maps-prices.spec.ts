@@ -8,7 +8,7 @@ for(const width of [360,1280]){
       {zone:1,beds:2,day:"2026-11-24",metric:"sale",amount:2500,count:11}
     ]}}));
     await page.goto(url,{waitUntil:"domcontentloaded"});
-    await page.route("https://tile.openstreetmap.org/**",r=>r.abort());
+    await page.route("https://tiles.openfreemap.org/**",r=>r.abort());
     await page.getByText("Hiện nền đường và tiện ích").click();
     await expect(page.getByText("Một phần nền đường chưa tải được.")).toBeVisible();
     await page.getByLabel("Xoay khu nhà").fill("115");
@@ -54,4 +54,19 @@ test("Vector scene loads, switches perspective, hides roads and POI",async({page
   }
   await geo.getByText("Nhìn từ trên").click();
   await expect(geo.getByText("Góc nghiêng")).toBeVisible();
+});
+
+test("fallback draws only vector paths and never embeds failed raster images",async({page})=>{
+  await page.addInitScript(()=>{Object.defineProperty(HTMLCanvasElement.prototype,"getContext",{value:()=>null})});
+  await page.route("https://tiles.openfreemap.org/**",r=>{
+    if(r.request().url().endsWith("/planet"))return r.fulfill({json:{tiles:["https://tiles.openfreemap.org/v/{z}/{x}/{y}.pbf"]}});
+    // A minimal vector tile with a single line, extent 4096.
+    const layer=[10,14,...Buffer.from("transportation"),18,11,24,2,34,7,9,0,0,10,128,8,0,40,128,32,120,2];
+    return r.fulfill({body:Buffer.from([26,layer.length,...layer])});
+  });
+  await page.goto("/projects?type=villa&estate=golden-river",{waitUntil:"domcontentloaded"});
+  await page.getByText("Mở bản đồ 3D",{exact:true}).click();
+  const map=page.getByLabel("Bản đồ khu vực 2D");
+  await expect(map.locator("path[d]").first()).toHaveAttribute("d",/^M0\.00,0\.00L32\.00,0\.00/);
+  await expect(map.locator("image")).toHaveCount(0);
 });
