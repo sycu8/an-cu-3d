@@ -15,11 +15,11 @@ export function Directory({zone,initial,floor,choose,preview}:{preview:(code:str
   const count=range.reduce((sum,k)=>sum+inventory(code,k).length,0);
   return <section>
     <h3>{districts[zone][0]} · {entries.length} tòa</h3>
-    <div className="gp-codes">{entries.map(([name])=><button key={name} aria-pressed={name===code} onClick={()=>{pick(name);if(zone===0)preview(name)}}>{name}</button>)}</div>
-    <div className="gp-notice"><strong>{code} · {zone===0?"Bản vẽ tầng 3–"+height:height+" tầng"}</strong>
+    <div className="gp-codes">{entries.map(([name])=><button key={name} aria-pressed={name===code} onClick={()=>{pick(name);if(levels(name).length)preview(name)}}>{name}</button>)}</div>
+    <div className="gp-notice"><strong>{code} · {count?"Tầng có bản vẽ · "+range[0]+"–"+range.at(-1)+(code.startsWith("BE")?" (trừ tầng 14)":""):height+" tầng"}</strong>
       <p>{count?count.toLocaleString("vi-VN")+" vị trí căn trên bản vẽ":total.toLocaleString("vi-VN")+" căn theo hồ sơ"}{lifts>0?" · "+lifts+" thang máy":""}</p>
-      {zone===0?<><button className="gp-main" onClick={()=>choose(code,n)}>Chọn tòa {code} · Tầng {n}</button>
-        <small><a href={reference(code,n)} target="_blank" rel="noreferrer">Xem bản vẽ tầng {n}</a> · Tầng đặc biệt có danh sách mã căn riêng.</small>
+      {count>0?<><button className="gp-main" onClick={()=>choose(code,n)}>Chọn tòa {code} · Tầng {n}</button>
+        <small><a href={reference(code,n)} target="_blank" rel="noreferrer">Xem bản vẽ tầng {n}</a> · Chỉ hiện tầng có tài liệu. Đối chiếu lại mã và diện tích với hồ sơ căn trước khi sử dụng.</small>
         {code==="S5.01"&&<small>Tòa có 35 tầng theo hồ sơ. Bản PDF đang dùng chỉ ghi tới tầng 33.</small>}</>:<>
         <p role="status">Tòa này chưa có bảng diện tích từng mã căn đã đối chiếu. Xem tài liệu gốc để tra cứu.</p>
         {plan.includes("storage.googleapis.com")&&failed!==plan&&<a href={plan} target="_blank" rel="noreferrer"><img loading="lazy" referrerPolicy="no-referrer" className="gp-ref" src={plan} onError={()=>fail(plan)} alt={"Mặt bằng tham khảo "+code}/></a>}
@@ -42,6 +42,6 @@ export function LevelMap({tower,floor,code,choose}:{tower:string;floor:number;co
         <text x="38" y="43" textAnchor="middle" fontSize="13" fill={code===u.code?"white":"#143e35"}>{u.kind}</text>
       </g>)}
     </svg></div>
-    <small>Sơ đồ nhóm mã căn, đã giản lược và xoay theo nhóm. Xem vị trí, hướng cửa và thang trên <a href={reference(tower,floor)} target="_blank" rel="noreferrer">bản vẽ gốc</a>.</small>
+    <small>Bảng tra mã căn, không theo vị trí thực tế. Xem vị trí, hướng cửa và thang trên <a href={reference(tower,floor)} target="_blank" rel="noreferrer">bản vẽ gốc</a>.</small>
   </div>
 }

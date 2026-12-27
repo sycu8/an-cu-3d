@@ -3,10 +3,10 @@ import { BRAND, TAGLINE } from "@ancu/shared";
 import { FAQ } from "../seo/site-copy";
 import { ProjectCard } from "../components/ProjectCard";
 import { ProjectSearchPanel } from "../components/ProjectSearchPanel";
-import { PageSkeleton } from "../components/PageSkeleton";
+
 import { useProjectSummaries } from "../hooks/useProjects";
 import { districtProjectCounts, listDistrictOptions } from "../lib/projectFilters";
-import { HERO_IMAGE } from "../lib/projectVisuals";
+import skyline from "../assets/riverside.webp";
 import "./HomePage.css";
 
 const TOOLS = [
@@ -68,53 +68,47 @@ const BUYER_STEPS = [
 export default function HomePage() {
   const state = useProjectSummaries();
 
-  if (state.status === "loading") return <PageSkeleton />;
-  if (state.status === "error" && !state.data?.length) {
-    return (
-      <div className="container page-header">
-        <h1>Không tải được dự án</h1>
-        <p role="alert">{state.error}</p>
-      </div>
-    );
-  }
-
-  const projects = state.data ?? [];
+  const projects = state.status==="loading"?[]:(state.data??[]);
   const featured = projects.slice(0, 6);
   const districts = listDistrictOptions(projects);
   const areaCounts = districtProjectCounts(projects);
 
   return (
     <div className="home">
-      <section className="hero" aria-label={BRAND}>
-        <div
-          className="hero-media"
-          style={{ backgroundImage: `url(${HERO_IMAGE})` }}
-          role="img"
-          aria-label="Không gian nhà mẫu hiện đại"
-        />
-        <div className="hero-veil" aria-hidden="true" />
-        <div className="container hero-inner">
-          <p className="hero-brand">{BRAND}</p>
-          <h1 className="hero-title">{TAGLINE}</h1>
-          <p className="hero-desc">
-            Tìm nhà thông thái — lọc theo tiêu chí thật, hiểu căn trước khi gọi là nhà.
-          </p>
-          <div className="hero-search-wrap">
-            <ProjectSearchPanel variant="hero" districts={districts} mode="navigate" />
+      <div className="container ac-intro">
+        <section className="ac-panorama" aria-label={BRAND}>
+          <img fetchPriority="high" src={skyline} alt="" />
+          <div className="ac-copy">
+            <p>AN CƯ <span>/</span> 3D</p>
+            <h1>{TAGLINE}</h1>
+            <Link to="/projects/vinhomes-grand-park/3d">Khám phá Grand Park <span aria-hidden="true">↗</span></Link>
           </div>
+          <small>Phối cảnh minh họa</small>
+        </section>
+        <div className="ac-start">
+          <nav aria-label="Khám phá theo loại nhà">{[
+            ["Căn hộ","Chọn tòa, tầng và căn","/projects","M5 21V3H16V21M16 10H21V21M9 7H12M9 11H12M9 15H12M3 21H22"],
+            ["Nhà phố","Liền kề và shophouse","/projects?type=house","M2 9L7 4L12 9V21H2ZM12 9L17 4L22 9V21H12M6 21V15H8V21M16 13H18"],
+            ["Biệt thự","Sân vườn và villa ven sông","/projects?type=villa","M2 21H22M4 21V9L12 4L20 9V21M3 13H21M10 21V16H14V21M11 9H13"],
+          ].map(([label,note,url,path])=><Link key={url} to={url}><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+            <span><strong>{label}</strong><small>{note}</small></span><span aria-hidden="true">→</span></Link>)}</nav>
+          <ProjectSearchPanel variant="hero" districts={districts} mode="navigate" />
+          {state.status==="error"&&<p role="alert">Chưa tải được danh sách căn hộ. Bạn vẫn có thể xem Grand Park và nhà thấp tầng.</p>}
         </div>
-        <a href="#tools" className="hero-scroll" aria-label="Xuống công cụ">
-          <span aria-hidden="true" />
-        </a>
-      </section>
-
+        <div className="ac-highlight">
+          <div><p className="ac-kicker">TP.HCM · 4 phân khu căn hộ</p><h2>Vinhomes Grand Park</h2>
+          <p>Chọn một trong 49 tòa để xem mặt bằng, giá tham khảo và dòng tiền cho thuê.</p></div>
+          <div><Link to="/projects/vinhomes-grand-park/3d?tower=S6.03&floor=12&unit=CH-01&view=3d">Tham quan căn mẫu ↗</Link>
+          <Link to="/projects/vinhomes-grand-park/3d?view=advisor">Tư vấn chọn căn →</Link></div>
+        </div>
+      </div>
       <section id="tools" className="home-tools">
         <div className="container">
           <header className="section-head section-head--row">
             <div>
-              <h2>Công cụ quyết định</h2>
+              <h2>Tính toán trước khi mua</h2>
               <p className="section-desc">
-                Tài chính, tiện ích và so sánh — cùng một hành trình mua nhà thông thái.
+                Ước tính khoản vay, xem tiện ích và so sánh các dự án.
               </p>
             </div>
             <Link to="/tools" className="section-link">
@@ -138,7 +132,7 @@ export default function HomePage() {
         <header className="section-head section-head--row">
           <div>
             <h2>Dự án nổi bật</h2>
-            <p className="section-desc">Không gian thật — dữ liệu minh bạch, nguồn rõ ràng.</p>
+            <p className="section-desc">Xem thông tin dự án và nguồn dữ liệu.</p>
           </div>
           <Link to="/projects" className="section-link">
             Tất cả dự án
@@ -162,7 +156,7 @@ export default function HomePage() {
         <div className="container">
           <header className="section-head">
             <h2 id="areas-heading">Dự án theo khu vực</h2>
-            <p className="section-desc">Chọn khu vực để lọc danh sách — giống cách tìm nhà theo quận.</p>
+            <p className="section-desc">Chọn khu vực để xem các dự án đã có trong danh mục.</p>
           </header>
           <ul className="home-areas-grid">
             {areaCounts.map((area, i) => (
@@ -173,7 +167,7 @@ export default function HomePage() {
                 >
                   <strong>{area.district}</strong>
                   <span>
-                    {area.count}+ dự án
+                    {area.count} dự án
                   </span>
                 </Link>
               </li>
@@ -186,7 +180,7 @@ export default function HomePage() {
         <header className="section-head section-head--row">
           <div>
             <h2 id="guide-heading">Cẩm nang mua nhà lần đầu</h2>
-            <p className="section-desc">Sáu bước từ kế hoạch đến vào ở — gắn với công cụ AnCư.</p>
+            <p className="section-desc">Sáu bước từ lập kế hoạch đến nhận nhà.</p>
           </div>
           <Link to="/blog" className="section-link">
             Kiến thức BĐS
@@ -212,23 +206,6 @@ export default function HomePage() {
           <Link to="/compare" className="btn btn-ghost">
             So sánh dự án
           </Link>
-        </div>
-      </section>
-
-      <section className="home-retain container">
-        <div className="home-retain-panel">
-          <h2>Ở lại với không gian thật</h2>
-          <p>
-            Mặt bằng có nhãn tin cậy, showroom 3D và bản đồ tiện ích — mượt trên điện thoại.
-          </p>
-          <div className="home-retain-actions">
-            <Link to="/map" className="btn btn-primary">
-              Xem bản đồ
-            </Link>
-            <Link to="/blog" className="btn btn-ghost">
-              Đọc blog
-            </Link>
-          </div>
         </div>
       </section>
 

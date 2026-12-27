@@ -1,11 +1,12 @@
-import {inventory,rainbow} from "./catalog";
+import {buildings} from "./atlas";
+import {inventory} from "./catalog";
 import {scenario,type Money} from "./inventory";
 export type Goal="home"|"rent"|"balance";
 export type Criteria={goal:Goal;people:number;rooms:number;budget:number;rate:number;floor:number;tower:string};
 export function shortlist(p:Criteria,money:Record<string,Money>){
   if(![p.budget,p.rate,p.people,p.floor,p.rooms].every(Number.isFinite)||p.people<1||p.people>12||p.rooms<0||p.rate<0||p.budget<0)return [];
   const seen=new Set<string>();
-  const rows=rainbow.flatMap(([tower])=>p.tower&&tower!==p.tower?[]:inventory(tower,p.floor).flatMap(unit=>{
+  const rows=buildings.flatMap(([tower])=>p.tower&&tower!==p.tower?[]:inventory(tower,p.floor).flatMap(unit=>{
     if(unit.beds<p.rooms)return [];
     const key=tower+"/"+p.floor+"/"+unit.code;
     const m=money[key],custom=m?.price.trim()&&Number(m.price)>0;

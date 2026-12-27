@@ -1,10 +1,13 @@
+import {Market} from "./Market";
+import {bearing} from "./geometry";
 import { District, districts } from "./District";
 import {Measure,blankVisit,type Visit} from "./RoomMeasure";
 import {metric,checkSize} from "./measure";
 import {useRef,useEffect, useMemo, useState} from "react";
 import {Link, useSearchParams} from "react-router";
 import {blank, fmt, scenario, slug, suitability, units, views, type Money, type Unit, type View} from "./inventory";
-import {inventory,levels,chooseAddress,planFor,reference,resolve,rainbow} from "./catalog";
+import {inventory,levels,chooseAddress,planFor,reference,resolve} from "./catalog";
+import {buildings} from "./atlas";
 import {Directory,LevelMap} from "./Directory";
 import {Advisor} from "./Advisor";
 import {UnitScene} from "./Diagram";
@@ -17,20 +20,20 @@ const fields:Record<keyof Money,string>={
 };
 function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:string,n:number)=>void}){
   const [angle,rotate]=useState(32);
-  const [zone,setZone]=useState(0);
+  const [zone,setZone]=useState(buildings.find(b=>b[0]===tower)?.[1]??0);
   const [showTower,setTower]=useState(false);
   const [preview,setPreview]=useState(tower);
   const floors=levels(preview);
   const at=preview===tower?floor:3;
   const top=floors[floors.length-1];
-  const grid=inventory(preview,3);
+  const grid=floors.flatMap(n=>inventory(preview,n));
   const width=Math.max(...grid.map(u=>u.x+u.width));
   const height=Math.max(...grid.map(u=>u.y+u.height));
   const scale=230/Math.max(width,height);
   return <div className="gp-grid"><div>
     <div className="gp-row">
       <button aria-pressed={!showTower} onClick={()=>setTower(false)}>Sơ đồ toàn khu</button>
-      <button aria-pressed={showTower} onClick={()=>{setTower(true);setZone(0)}}>Mô hình tòa {preview}</button>
+      <button aria-pressed={showTower} onClick={()=>{setTower(true);setZone(buildings.find(b=>b[0]===preview)?.[1]??0)}}>Mô hình tòa {preview}</button>
     </div>
     {!showTower?<District zone={zone} pick={i=>{if(zone!==i)setPreview(tower);setZone(i)}}/>:<>
     <div className="gp-board">
@@ -40,16 +43,17 @@ function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:stri
           <title>{preview} · Tầng {n}</title>
           {inventory(preview,n).map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill={n===at?"#e58542":n===top?"#fffdf1":"#86b5a7"} stroke="#29594d" strokeWidth={1/scale}/>)}
         </g>)}
-        <text x="16" y="31" fill="#1b564b" fontWeight="bold">{preview} · The Rainbow</text>
+        <text x="16" y="31" fill="#1b564b" fontWeight="bold">{preview} · {districts[zone][0]}</text>
         <text x="16" y="55" fill="#885129">Tầng {at}</text>
       </svg>
       <label>Góc xoay <input type="range" min="0" max="360" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
     </div>
-    <small>Hình khối minh họa các tầng căn hộ 3–{top} của {preview}. Chưa có cao độ và đường bao công trình được xác minh.</small></>}
+    <small>Hình khối minh họa các tầng căn hộ 3–{top} của {preview}. Vị trí các ô theo thứ tự mã, chưa xác minh cao độ và đường bao.</small></>}
   </div><div>
     <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{if(zone!==i)setPreview(tower);setZone(i);setTower(false)}}>{a}</button>)}</div>
     <p>{districts[zone][1]} <a href={"https://market.vinhomes.vn/"+districts[zone][2]}>Xem nguồn</a></p>
-    <Directory key={zone} zone={zone} initial={tower} floor={floor} preview={setPreview} choose={choose}/>
+    {zone===2&&<Link className="btn" to="/projects?type=house&estate=manhattan">Xem nhà phố và biệt thự The Manhattan →</Link>}
+    <Directory key={zone+"-"+tower} zone={zone} initial={tower} floor={floor} preview={setPreview} choose={choose}/>
     <h3>Vị trí và tiện ích</h3><p>Xem đường vào dự án, công viên và các điểm xung quanh trước khi chọn căn.</p>
     <div className="gp-row"><Link to={"/map?project="+slug}>Mở bản đồ</Link><a href="https://market.vinhomes.vn/phan-khu/the-rainbow-vinhomes-grand-park">Tổng mặt bằng The Rainbow</a></div>
   </div></div>
@@ -68,9 +72,9 @@ function Floor({selected,choose}:{selected:Unit;choose:(u:Unit)=>void}){
     </g>)}
   </svg><small>Sơ đồ giản lược · Chọn mã căn trên hình hoặc danh sách. <a href="https://storage.googleapis.com/digital-platform/hinh_anh_toa_s1_01_vinhomes_grand_park_thong_tin_cap_nhat_moi_nhat_so_2_00d5ed671c/hinh_anh_toa_s1_01_vinhomes_grand_park_thong_tin_cap_nhat_moi_nhat_so_2_00d5ed671c.jpg" target="_blank" rel="noreferrer">Đối chiếu sơ đồ gốc</a></small></div>
 }
-function Finance({unit,value,change}:{unit:Unit;value:Money;change:(v:Money)=>void}){
+function Finance({address,unit,value,change}:{address:string;unit:Unit;value:Money;change:(v:Money)=>void}){
   const result=scenario(unit,value);
-  return <div><h2>Dòng tiền cho thuê</h2>
+  return <div><Market key={address} address={address} unit={unit} value={value} change={change}/><h2>Dòng tiền cho thuê</h2>
     <p>Nhập giả định bằng triệu đồng. Chỉ tính trong trang này. Các khoản phí, thuế và bảo trì cần đưa vào chi phí.</p>
     <div className="gp-fields">{(Object.keys(fields) as (keyof Money)[]).map(k=><label key={k}>{fields[k]}<input type="number" min="0" max={k==="empty"?12:undefined} step="any" inputMode="decimal" value={value[k]} onChange={e=>change({...value,[k]:e.target.value})}/></label>)}</div>
     <div className="gp-notice" aria-live="polite">{result?<><b>{fmt(result.annual)} triệu đồng/năm sau trả nợ</b>
@@ -111,7 +115,7 @@ export default function Explorer(){
   const planKey=active?tower+"/"+floor+"/"+active.unit.code:"";
   const wantsPlan=active?.view==="2d"||active?.view==="3d";
   useEffect(()=>{
-    if(!wantsPlan||!local)return;
+    if(!wantsPlan||!local||tower!=="S1.01")return;
     const controller=new AbortController();
     fetch("/api/projects/"+slug+"/"+planKey,{signal:controller.signal})
       .then(async response=>response.ok?await response.json() as {doc:ReturnType<typeof planFor>}:null)
@@ -135,18 +139,20 @@ export default function Explorer(){
   }
   const needs=<div><h3>Nhu cầu sử dụng</h3><div className="gp-row"><label>Phòng ngủ riêng <select value={need} onChange={e=>setNeed(+e.target.value)}>{[0,1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={office} onChange={e=>setOffice(e.target.checked)}/> Thêm phòng làm việc riêng</label></div></div>;
   const shortlist=<button disabled={!saved.includes(key)&&saved.length>=3} onClick={()=>save(saved.includes(key)?saved.filter(k=>k!==key):[...saved,key])}>{saved.includes(key)?"Bỏ khỏi so sánh":"Thêm vào so sánh"} · {saved.length}/3</button>;
+  const direction=bearing(tower,unit.code);
   const facts=<div className="gp-notice"><strong>{unit.code} · {unit.kind} · Tầng {floor}</strong>
     <p>{fmt(unit.net)} m² thông thủy · {fmt(unit.gross)} m² tim tường</p>
+    <small>Diện tích tham khảo từ bảng căn. Một số nhãn nhỏ có thể đọc sai. <a href={reference(tower,floor)} target="_blank" rel="noreferrer">Đối chiếu tài liệu tầng {floor}</a></small>
     <small>{unit.kind.endsWith("+")?"Phần đa năng không tính là một phòng ngủ độc lập.":unit.beds===0?"Studio dùng chung không gian ngủ và sinh hoạt.":"Số phòng theo loại căn trong tài liệu."}</small></div>;
   return <div className="container gp">
     <Link to={path}>← Vinhomes Grand Park</Link>
     <h1>{view==="site"?"Khám phá Grand Park":tower+" · Tầng "+floor+" · "+unit.code}</h1>
     <div className="gp-stack">
-      <label>Tòa The Rainbow <select aria-label="Tòa The Rainbow" value={tower} onChange={e=>{
+      <label>Tòa nhà <select aria-label="Tòa nhà" value={tower} onChange={e=>{
         const t=e.target.value;
         const n=levels(t).includes(floor)?floor:3;
         go("floor",unit,n,t)
-      }}>{rainbow.map(([t])=><option key={t}>{t}</option>)}</select></label>
+      }}>{[0,1,3,5].map(z=><optgroup key={z} label={districts[z][0]}>{buildings.filter(b=>b[1]===z).map(([t])=><option key={t}>{t}</option>)}</optgroup>)}</select></label>
       <label>Tầng <select value={floor} onChange={e=>{const p=pending.current??active;go(p.view,p.unit,+e.target.value,p.tower)}}>{levels(tower).map(n=><option key={n}>{n}</option>)}</select></label>
       <label>Căn <select aria-label="Mã căn" value={unit.code} onChange={e=>{const p=pending.current??active;go(p.view==="site"?"floor":p.view,inventory(p.tower,p.floor).find(u=>u.code===e.target.value)!,p.floor,p.tower)}}>{list.map(u=><option value={u.code} key={u.code}>{u.code} · {u.kind}</option>)}</select></label>
     </div>
@@ -156,7 +162,9 @@ export default function Explorer(){
       <div className="gp-codes">{list.map(u=><button key={u.code} onClick={()=>go("floor",u)} aria-pressed={u===unit}>{u.code}</button>)}</div>{facts}
       <div className="gp-row"><button className="gp-main" onClick={()=>go("2d")}>Mở mặt bằng {unit.code}</button>{shortlist}</div></div></div>}
     {(view==="2d"||view==="3d")&&<div className="gp-grid"><UnitScene key={key} initialRoom={focus?.key===key?focus.room:undefined} report doc={doc} three={view==="3d"}/><div>
-      {facts}<h3>Bố trí minh họa</h3><p>{tower==="S1.01"?"Dựng lại từ sơ đồ tầng.":"Mẫu nội thất theo loại "+unit.kind+". Hướng và vị trí phòng có thể khác căn này."} Kích thước phòng, cửa và nội thất chưa được đo tại căn thực tế. Không dùng để đặt đóng đồ.</p>
+      {facts}<h3>{direction?"Đối chiếu bản vẽ S6.03":"Bố trí minh họa"}</h3>
+      {direction&&<div className="gp-notice"><strong>Lô gia chính · khoảng {direction}</strong><p>Ước lượng theo la bàn trên bản vẽ tầng. Mặt bằng giữ chiều của trang gốc. Cửa vào nằm phía hành lang.</p></div>}
+      <p>{direction?"Đã căn theo tỷ lệ bao ngoài và vị trí cửa trên trang 1.":tower==="S1.01"?"Dựng lại từ sơ đồ tầng.":"Mẫu nội thất theo loại "+unit.kind+". Hướng và vị trí phòng có thể khác căn này."} {tower!=="S1.01"?"Tổng diện tích các vùng được điều chỉnh theo diện tích thông thủy.":""} Kích thước phòng, cửa và nội thất chưa được đo tại căn thực tế. Không dùng để đặt đóng đồ.</p>
       <div className="gp-row"><button className="gp-main" onClick={()=>go("analysis")}>Phân tích căn này</button>{shortlist}</div>
     </div></div>}
     {view==="analysis"&&<div className="gp-grid"><div>{facts}{needs}<h3>{suitability(unit,need,office)}</h3>
@@ -170,7 +178,7 @@ export default function Explorer(){
       <h3>Quy hoạch và kết nối</h3>
       <p><a href="https://binhchon50sukien.hochiminhcity.gov.vn/su-kien/287/">Metro số 1 Bến Thành – Suối Tiên</a> đã vận hành từ 22/12/2024. Cần tính cả chặng từ tòa tới ga, thời gian chờ và chuyến cuối khi đánh giá nhu cầu thuê.</p>
       <p><a href="https://market.vinhomes.vn/blog/cap-nhat-ha-tang-tai-vinhomes-grand-park-moi-nhat-co-hoi-don-song-tang-gia-bds-phia-dong">Vành đai 3 và hạ tầng khu Đông</a> · Kiểm tra lối ra nút giao, tiến độ và ảnh hưởng thi công. Chưa có hồ sơ quy hoạch từng thửa, dữ liệu ngập hoặc giá thuê giao dịch để dự báo tăng giá.</p></div>
-      <Finance unit={unit} value={money[key]??blank} change={m=>setMoney({...money,[key]:m})}/></div>}
+      <Finance address={key} unit={unit} value={money[key]??blank} change={m=>setMoney({...money,[key]:m})}/></div>}
     {view==="compare"&&<><h2>So sánh tối đa ba căn</h2>{needs}<div className="gp-row">{shortlist}<button onClick={()=>go("floor")}>Chọn trên mặt tầng</button></div>
       {saved.length<2&&<p>Chọn ít nhất hai căn để đối chiếu. Thay đổi tầng hoặc mã căn ở đầu trang rồi thêm vào so sánh.</p>}
       <div className="gp-compare">{saved.map(k=>{

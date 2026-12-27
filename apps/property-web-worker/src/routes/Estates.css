@@ -1,0 +1,21 @@
+.ac-kicker{color:#92512e;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.ac-categories,.ac-filter,.ac-links{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
+.ac-categories a,.ac-estates button,.ac-filter :is(input,select){min-height:44px;font:inherit;font-size:.94rem;border-radius:12px;padding:.65rem .95rem;background:white;color:#153f3c;border:1px solid #cdd9d3;max-width:100%}
+.ac-categories a[aria-current],.ac-estates button:hover,.ac-estates button[aria-pressed=true]{background:#103f3a;color:#fff}
+.ac-estates button:disabled{opacity:.5}
+.ac-estates .page-header{padding-bottom:0}
+.ac-filter input{flex:2 1 230px;min-width:0}
+.ac-filter select{flex:1 1 160px}
+.ac-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:1.1rem;margin:1.4rem auto}
+.ac-list article,.ac-detail article,.ac-compare{padding:clamp(1.1rem,3vw,2rem);background:white;border:1px solid #d7dcd4;border-radius:18px;display:flex;flex-direction:column;align-items:flex-start}
+.ac-list article>a{margin-top:auto}
+.ac-estates article h2{margin:.6rem 0;color:#103f3a}
+.ac-estates article h3{margin:1.5rem 0 0}
+.ac-estates article b{font-size:.9rem}
+.ac-estates article p{color:#465b56}
+.ac-estates article a{font-weight:600;font-size:.92rem;text-decoration:underline;text-underline-offset:.25em}
+.ac-estates article .ac-links{margin-bottom:0}
+.ac-compare,.ac-detail article{max-width:100%;margin-top:1.25rem;background:#edf2ec}
+.ac-compare .ac-list{width:100%;margin:.25rem 0}
+.ac-detail article{max-width:800px}
+.ac-detail article>a{margin-top:1.5rem}

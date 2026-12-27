@@ -33,7 +33,7 @@ export function Advisor({tower,floor,needs,rooms,office,money,open,saved,save}:P
   }
   return <section>
     <h2>Chọn căn theo nhu cầu</h2>
-    <p>Đang xét tầng {floor} của {all?"các tòa The Rainbow có bản vẽ tầng này":tower}. Đổi tầng ở đầu trang để xem thêm.</p>
+    <p>Đang xét tầng {floor} của {all?"các tòa Grand Park có bản vẽ tầng này":tower}. Đổi tầng ở đầu trang để xem thêm.</p>
     <div className="gp-grid"><div>
       <div className="gp-stack">
         <label>Mục tiêu <select value={goal} onChange={e=>setGoal(e.target.value as Goal)}>
@@ -42,7 +42,7 @@ export function Advisor({tower,floor,needs,rooms,office,money,open,saved,save}:P
         <label>Số người ở <select value={people} onChange={e=>count(+e.target.value)}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
       </div>
       {needs}
-      <label><input type="checkbox" checked={all} onChange={e=>scope(e.target.checked)}/> Tìm trên cả 17 tòa The Rainbow</label>
+      <label><input type="checkbox" checked={all} onChange={e=>scope(e.target.checked)}/> Tìm trên cả 49 tòa Grand Park</label>
       <h3>Ngân sách dự kiến</h3>
       <div className="gp-fields">
         <label>Ngân sách (triệu đồng)<input inputMode="decimal" type="number" min="0" value={budget} onChange={e=>limit(e.target.value)}/></label>

@@ -43,7 +43,7 @@ test("Grand Park · project entry, tower controls and 3D viewer",async({page})=>
   await page.getByRole("link",{name:"Khám phá toàn khu",exact:true}).click();
   const root=page.locator(".gp");
   await root.getByRole("button",{name:"The Origami"}).click();
-  await expect(root.getByRole("status")).toContainText("chưa có");
+  await expect(root.getByRole("button",{name:"Chọn tòa S6.01 · Tầng 3"})).toBeVisible();
   await root.getByRole("button",{name:"Mô hình tòa S1.01"}).click();
   await root.getByRole("slider").fill("145");
   await root.getByLabel("Mã căn").selectOption("CH-06");
@@ -102,7 +102,7 @@ test("Grand Park · 17 towers, same stack across buildings, constrained advisor"
   await expect(root.getByText("16 căn trên tầng 20")).toBeVisible();
   await expect(root.getByRole("button",{name:"CH-06",exact:true})).toHaveCount(0);
   await click("Thêm vào so sánh · 0/3");
-  await root.getByLabel("Tòa The Rainbow",{exact:true}).selectOption("S5.01");
+  await root.getByLabel("Tòa nhà",{exact:true}).selectOption("S5.01");
   await expect(root.getByText("23 căn trên tầng 20")).toBeVisible();
   await click("Thêm vào so sánh · 1/3");
   await click("So sánh (2)");
@@ -122,3 +122,42 @@ test("Grand Park · 17 towers, same stack across buildings, constrained advisor"
   await click("Xem căn được gợi ý");
   await expect(root.locator(".gp-board svg")).toBeVisible();
 });
+
+for(const width of [360,1280]){
+  test("New home, estate comparison, traced plan and personal price log "+width,async({page})=>{
+    await page.setViewportSize({width,height:850});
+    await page.goto("/",{waitUntil:"domcontentloaded"});
+    await expect(page.locator(".ac-panorama img")).toBeVisible();
+    const fits=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await fits();
+    await page.locator(".ac-start").getByRole("link",{name:/Biệt thự/}).click();
+    await page.getByLabel("Khu vực thấp tầng").selectOption("TP.HCM");
+    const cards=page.locator(".ac-list article");
+    await expect(cards).toHaveCount(4);
+    for(const i of [0,1])await cards.nth(i).getByText("+ So sánh").click();
+    await expect(page.locator(".ac-compare")).toContainText("2/3");
+    await fits();
+    await page.getByRole("link",{name:"Nhà phố",exact:true}).click();
+    await page.getByLabel("Tìm dự án thấp tầng").fill("manhattan");
+    await expect(cards).toHaveCount(1);
+    await page.getByText("Xem chi tiết →",{exact:true}).click();
+    await page.getByText("Xem toàn khu →",{exact:true}).click();
+    const root=page.locator(".gp");
+    await root.getByRole("button",{name:"The Origami",exact:true}).click();
+    await root.getByRole("button",{name:"S6.03",exact:true}).click();
+    await root.getByText("Chọn tòa S6.03 · Tầng 3",{exact:true}).click();
+    await root.getByText("Mở mặt bằng CH-01",{exact:true}).click();
+    await expect(root.getByText(/Lô gia chính · khoảng Tây Bắc/)).toBeVisible();
+    await root.getByRole("button",{name:"Phân tích",exact:true}).click();
+    await root.getByText("Thử với hai mức giá rao").click();
+    await expect(root.getByLabel("Giá mua",{exact:true})).toHaveValue("1600");
+    await root.locator(".ac-market summary").last().click();
+    await root.getByLabel("Nguồn báo giá").fill("Khảo sát A");
+    await root.getByText("Lưu mốc giá",{exact:true}).click();
+    await expect(root.getByText(/Lịch sử giá căn này \(1\)/)).toBeVisible();
+    await fits();
+    await root.getByLabel("Tòa nhà",{exact:true}).selectOption("BE2");
+    await root.getByRole("button",{name:"Phân tích",exact:true}).click();
+    await expect(root.getByText(/Lịch sử giá căn này \(0\)/)).toBeVisible();
+  });
+}

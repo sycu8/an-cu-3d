@@ -24,8 +24,16 @@ Furniture dimensions are per selection and session, in cm. Use measured clear fl
 
 ## Rainbow release and tower directory
 
-The explorer now exposes 49 profiles across The Rainbow, The Origami, The Beverly and Glory Heights. The 17 Rainbow towers support unit lookups. For other buildings show the developer profile and source plan only. Do not inherit a Rainbow address. Go to /projects/vinhomes-grand-park/3d?view=advisor to use the adviser.
+The explorer now exposes 49 profiles across The Rainbow, The Origami, The Beverly and Glory Heights. The 17 Rainbow towers support unit lookups. Other towers use the additional schedules described below. Do not inherit a Rainbow address. Go to /projects/vinhomes-grand-park/3d?view=advisor to use the adviser.
 
 The S1.01 path keeps its existing catalog and D1/R2 verification. Other Rainbow addresses come from the versioned static atlas shipped in the web Worker and client. Each page points to the matching S1, S2, S3 or S5 PDF and its own stack table. Pages for a single level override the standard range, including refuge floors. Level 20 on S1.02 has 16 entries. S5.01 stops at 33 as documented in the source, despite the building profile listing 35 levels. Counts describe floor/stack combinations, never available homes. S2 was reconciled using the diagram labels and repeated layout tables. Recheck the marketing PDF against a signed plan before using a measurement. Layout order is simplified. New interior views illustrate the type and do not certify orientation or as-built dimensions.
 
 The local shortlist considers the selected level. It requires private rooms and applies the optional budget using per-address inputs or a shared assumed unit price. Asking for AI sends only goal, occupancy bucket, office flag and up to six arrays of bedroom count, rounded floor area and relative cost and yield ranks. The same-origin handler returns a validated index and one checklist key. Its per-isolate cache and throttle are best effort. AI downtime preserves the local shortlist. Do not log inputs or display generated free text.
+
+## Residential directory and marketing schedules
+
+The 32 Origami, Beverly and Glory Heights schedules add 16,104 floor and stack combinations. The building index includes profiles with different total counts from these combinations. Do not infer availability or complete coverage. The configured sources point to marketing plans, with page references where available. Some small labels are hard to read. Treat the transcription as provisional until compared with signed plans. Use the source for location and any purchasing decision. BE schedules skip floor 14 and GH3 uses a separate floor 20.
+
+The S6.03 studio and two bedroom stacks with a compass annotation use approximate proportions traced from the page, not survey data. The rest use illustrative layouts. Normalizing polygon area to net area does not establish room dimensions. The hero is an original illustrative cityscape and must not be used as evidence of the appearance of any specific project.
+
+The sale and rental snapshots are asking prices by bedroom count. They come from separate publications with different sample populations. Update their dates, sample sizes and links together. Personal dated comparisons use optional local browser storage per unit. No entered quote history is sent to the adviser. The houses and villas directory uses the projects route with type=house or type=villa and separate scope for land dimensions.

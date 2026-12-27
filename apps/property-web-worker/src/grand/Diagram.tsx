@@ -1,3 +1,4 @@
+import {bearing} from "./geometry";
 import {metric} from "./measure";
 import { Component, lazy, Suspense, useState, useEffect, type ReactNode } from "react";
 import type { FloorPlanDocument, ViewerMode } from "../types";
@@ -11,13 +12,22 @@ class SceneGuard extends Component<{children:ReactNode; fallback:ReactNode}> {
 }
 const colors = {bedroom:"#dfdfbd",bathroom:"#bcd7db",living:"#f0dbba",kitchen:"#edc9ab",corridor:"#f6edd8",balcony:"#bedacb",other:"#ded5e8",storage:"#d0c7ae"};
 export function Diagram({doc,focus,select,furniture=true,zoom=1}:{doc:FloorPlanDocument;focus?:string;select?:(id:string)=>void;furniture?:boolean;zoom?:number}){
+  const traced=bearing(doc.source.buildingId??"",doc.source.unitTypeCode??"");
   const points=doc.rooms.flatMap(r=>r.polygon);
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
   const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
   return <div style={{overflow:"auto",maxHeight:"70vh",width:"100%"}}>
-    <svg aria-label={"Sơ đồ 2D · "+doc.label} role="img" viewBox={[x-.25,y-.25,w+.5,h+.5].join(" ")} style={{width:zoom*100+"%",display:"block",maxWidth:"none",margin:"auto",maxHeight:zoom===1?"56vh":undefined}}>
+    <svg aria-label={"Sơ đồ 2D · "+doc.label} role="img" viewBox={[x-.25,y-.25,w+.5,h+(traced?1.42:.5)].join(" ")} style={{width:zoom*100+"%",display:"block",maxWidth:"none",margin:"auto",maxHeight:zoom===1?"56vh":undefined}}>
       {doc.rooms.map(r=><polygon key={r.id} onClick={()=>select?.(r.id)} style={{cursor:select?"pointer":undefined}} points={r.polygon.map(p=>p.join(",")).join(" ")} fill={r.id===focus?"#94cdb2":colors[r.type]} stroke="#fffaf0" strokeWidth=".035"/>)}
       <g pointerEvents="none">
+      {traced&&<g transform={"translate("+x+" "+(y+h+.65)+")"} fill="#18463c" fontSize=".25">
+        <path d="M0 0v.18h1V0M.5 0v.18" fill="none" stroke="currentColor" strokeWidth=".04"/>
+        <text x="1.14" y=".18">≈ 1 m</text>
+        <g transform={"translate("+(w-.48)+" .04)"}>
+          <path d="M-.26 .13L.32-.18 .07 .16 0 .01Z" fill="#ac552f"/>
+          <text x="-.56" y=".13">B</text>
+        </g>
+      </g>}
       {doc.walls.map(a=><line key={a.id} x1={a.start[0]} y1={a.start[1]} x2={a.end[0]} y2={a.end[1]} stroke="#324841" strokeWidth={a.thicknessM} strokeLinecap="square"/>)}
       {[...doc.doors,...doc.windows].map(o=>{
         const a=doc.walls.find(b=>b.id===o.wallId); if(!a)return null;

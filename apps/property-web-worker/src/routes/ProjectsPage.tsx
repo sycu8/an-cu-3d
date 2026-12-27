@@ -1,3 +1,4 @@
+import {Categories, Estates, EstateResults} from "./Estates";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ProjectCard } from "../components/ProjectCard";
@@ -12,7 +13,12 @@ import {
 } from "../lib/projectFilters";
 import "./ProjectsPage.css";
 
-export default function ProjectsPage() {
+export default function ProjectsPage(){
+  const [params]=useSearchParams();
+  const type=params.get("type");
+  return type==="house"||type==="villa"?<Estates key={type}/>:<Apartments/>;
+}
+function Apartments() {
   const state = useProjectSummaries();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -26,7 +32,7 @@ export default function ProjectsPage() {
   if (state.status === "error" && !state.data?.length) {
     return (
       <div className="container page-header">
-        <h1>Dự án</h1>
+        <h1>Dự án</h1><Categories/>
         <p role="alert">{state.error}</p>
       </div>
     );
@@ -35,7 +41,7 @@ export default function ProjectsPage() {
   return (
     <div className="container projects-page">
       <header className="page-header projects-header">
-        <h1>Dự án</h1>
+        <h1>Dự án</h1><Categories/>
         <p>
           Lọc theo khu vực, ngân sách và số phòng ngủ — chỉ hiện dữ liệu đã có nguồn.
           Giá chưa xác minh không tham gia lọc giá.
@@ -53,6 +59,7 @@ export default function ProjectsPage() {
         }}
       />
 
+      {!filters.amenity&&!filters.district&&!filters.priceBand&&filters.bedrooms==null&&<EstateResults query={filters.q}/>}
       {filters.amenity && (
         <p className="projects-amenity-hint">
           Đang ưu tiên tiện ích &ldquo;{filters.amenity}&rdquo; —{" "}
@@ -65,7 +72,7 @@ export default function ProjectsPage() {
 
       {filtered.length === 0 ? (
         <p className="projects-empty">
-          Không có dự án khớp tiêu chí. Thử nới khoảng giá hoặc bỏ lọc phòng ngủ.
+          Không có dự án căn hộ khớp tiêu chí. Thử nới khoảng giá hoặc bỏ lọc phòng ngủ.
         </p>
       ) : (
         <div className="grid-projects">
