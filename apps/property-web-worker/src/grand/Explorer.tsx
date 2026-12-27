@@ -1,3 +1,4 @@
+import { District, districts } from "./District";
 import {useEffect, useMemo, useState} from "react";
 import {Link, useSearchParams} from "react-router";
 import {blank, brochure, byCode, fmt, range, scenario, selection, slug, suitability, towerUrl, units, views, type Money, type Unit, type View} from "./inventory";
@@ -15,12 +16,17 @@ const source=<small>Tham khảo <a href={towerUrl}>Vinhomes Market</a> và <a hr
 function Site({floor,choose}:{floor:number;choose:(n:number)=>void}){
   const [angle,rotate]=useState(32);
   const [zone,setZone]=useState(0);
-  const areas=["The Rainbow","The Beverly","The Beverly Solari","Glory Heights","The Opus One"];
+  const [showTower,setTower]=useState(false);
   return <div className="gp-grid"><div>
+    <div className="gp-row">
+      <button aria-pressed={!showTower} onClick={()=>setTower(false)}>Sơ đồ toàn khu</button>
+      <button aria-pressed={showTower} onClick={()=>{setTower(true);setZone(0)}}>Mô hình tòa S1.01</button>
+    </div>
+    {!showTower?<District zone={zone} pick={setZone}/>:<>
     <div className="gp-board">
       <svg viewBox="0 0 520 435" aria-label="Mô hình khối tòa S1.01 theo tầng, tỷ lệ minh họa">
         <ellipse cx="258" cy="362" rx="199" ry="50" fill="#bfd0ba"/>
-        {range.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*11)+") scale(1 .31) rotate("+angle+") translate(-140 -330) scale(.76 .53)"} onClick={()=>choose(n)} style={{cursor:"pointer"}}>
+        {range.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*11)+") scale(1 .31) rotate("+angle+") scale(.71 .48) translate(-140 -330)"} onClick={()=>choose(n)} style={{cursor:"pointer"}}>
           <path d="M4 16H85V103H102V23H182V283H163V296H274V664H104V428H131V405H85V426H4Z" stroke="#29594d" strokeWidth="3" fill={floor===n?"#e58542":n===25?"#fffdf1":"#86b5a7"}/>
           {n===25&&units.map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill="#e1eadc" stroke="#78958b" strokeWidth="2"/>)}
         </g>)}
@@ -29,14 +35,15 @@ function Site({floor,choose}:{floor:number;choose:(n:number)=>void}){
       </svg>
       <label>Góc xoay <input type="range" min="0" max="360" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
     </div>
-    <small>Hình khối minh họa các tầng căn hộ 3–25 của S1.01. Chưa có cao độ và đường bao công trình được xác minh.</small>
+    <small>Hình khối minh họa các tầng căn hộ 3–25 của S1.01. Chưa có cao độ và đường bao công trình được xác minh.</small></>}
   </div><div>
-    <h2>Phân khu dự án</h2><div className="gp-row">{areas.map((a,i)=><button key={a} aria-pressed={i===zone} onClick={()=>setZone(i)}>{a}</button>)}</div>
+    <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{setZone(i);setTower(false)}}>{a}</button>)}</div>
+    <p>{districts[zone][1]} <a href={"https://market.vinhomes.vn/"+districts[zone][2]}>Xem nguồn</a></p>
     {zone===0?<><h3>The Rainbow · S1.01</h3><p>17 tòa trong 4 cụm S1, S2, S3 và S5. Đã có sơ đồ căn hộ của S1.01 ở cụm S1.</p>
     <p>Phía đông bắc giáp S1.07, tây bắc giáp S1.03 và tây nam giáp đường Nguyễn Xiển.</p>
-    <button className="gp-main" onClick={()=>choose(floor)}>Chọn tòa S1.01 · Tầng {floor}</button></>:<p role="status">{areas[zone]} chưa có bộ bản vẽ từng tầng đã đối chiếu. Mô hình bên cạnh chỉ dành cho S1.01.</p>}
+    <button className="gp-main" onClick={()=>choose(floor)}>Chọn tòa S1.01 · Tầng {floor}</button></>:<p role="status">{districts[zone][0]} chưa có bộ bản vẽ từng tầng đã đối chiếu. Chọn The Rainbow để xem từng căn tại S1.01.</p>}
     <h3>Vị trí và tiện ích</h3><p>Xem đường vào dự án, công viên và các điểm xung quanh trước khi chọn căn.</p>
-    <div className="gp-row"><Link to={"/map?project="+slug}>Mở bản đồ</Link><a href="https://vinhomes.vn/vi/gioi-thieu-mat-bang-the-rainbow-tren-ban-do-vinhomes-grand-park">Tổng mặt bằng The Rainbow</a></div>
+    <div className="gp-row"><Link to={"/map?project="+slug}>Mở bản đồ</Link><a href="https://market.vinhomes.vn/phan-khu/the-rainbow-vinhomes-grand-park">Tổng mặt bằng The Rainbow</a></div>
   </div></div>
 }
 function Floor({selected,choose}:{selected:Unit;choose:(u:Unit)=>void}){
@@ -51,7 +58,7 @@ function Floor({selected,choose}:{selected:Unit;choose:(u:Unit)=>void}){
       <text x={u.width/2} y={u.height/2-1} fontSize="14" textAnchor="middle" fontWeight="bold" fill={u===selected?"white":"#143e35"}>{u.code}</text>
       <text x={u.width/2} y={u.height/2+13} fontSize="11" textAnchor="middle" fill={u===selected?"white":"#143e35"}>{u.kind}</text>
     </g>)}
-  </svg><small>Sơ đồ giản lược · Chọn mã căn trên hình hoặc danh sách.</small></div>
+  </svg><small>Sơ đồ giản lược · Chọn mã căn trên hình hoặc danh sách. <a href="https://storage.googleapis.com/digital-platform/hinh_anh_toa_s1_01_vinhomes_grand_park_thong_tin_cap_nhat_moi_nhat_so_2_00d5ed671c/hinh_anh_toa_s1_01_vinhomes_grand_park_thong_tin_cap_nhat_moi_nhat_so_2_00d5ed671c.jpg" target="_blank" rel="noreferrer">Đối chiếu sơ đồ gốc</a></small></div>
 }
 function Finance({unit,value,change}:{unit:Unit;value:Money;change:(v:Money)=>void}){
   const result=scenario(unit,value);

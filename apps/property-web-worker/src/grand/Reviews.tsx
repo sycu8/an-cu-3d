@@ -21,7 +21,7 @@ export function Reviews({headers}:{headers:Record<string,string>}){
     finally{disable(false)}
   }
   return <section className="admin-section gp"><h2>Grand Park · Duyệt bản vẽ</h2>
-    <p>Thu thập PDF và ảnh S1.01 theo danh sách nguồn cố định. Workers AI chỉ dựng bản nháp theo loại căn. Duyệt nội bộ không tự công bố.</p>
+    <p>Thu thập PDF và ảnh S1.01 theo danh sách nguồn cố định. Workers AI chỉ dựng bản nháp theo loại căn. Với ảnh nhiều phương án, chỉ lấy bản bên trái. Không gán các bản nháp này cho căn cụ thể. Duyệt nội bộ không tự công bố.</p>
     <div className="gp-row"><button disabled={busy} onClick={()=>void run()}>Xem hồ sơ</button>
       <button disabled={busy} onClick={()=>void run("refresh")}>Đồng bộ và dựng bản nháp</button></div>
     <p role="status">{busy?"Đang xử lý…":status}</p>

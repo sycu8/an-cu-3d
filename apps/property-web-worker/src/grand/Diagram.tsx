@@ -65,7 +65,7 @@ export function UnitScene({doc,three}:{doc:FloorPlanDocument;three:boolean}){
       return ()=>node.removeEventListener("webglcontextlost",lostContext,true);
     }}>
       {render3d?<SceneGuard fallback={fallback}><Suspense fallback={svg}>
-        <Scene document={walls?doc:{...doc,walls:doc.walls.map(w=>({...w,heightM:.06})),doors:[],windows:[]}} mode={mode} showFurniture={furniture} showLabels focusRoomId={focus} materialPalette={DEFAULT_MATERIAL_PALETTES[palette]} roomOverlayOpacity={.96}/>
+        <Scene document={walls?doc:{...doc,walls:doc.walls.map(w=>({...w,heightM:.06})),doors:[],windows:[]}} mode={mode} showFurniture={furniture} showLabels={false} focusRoomId={focus} materialPalette={DEFAULT_MATERIAL_PALETTES[palette]} roomOverlayOpacity={.96}/>
       </Suspense></SceneGuard>:three&&gpu!==null?fallback:svg}
     </div>
     <div className="gp-row">{doc.rooms.map(r=><button key={r.id} aria-pressed={focus===r.id} onClick={()=>select(focus===r.id?undefined:r.id)}>{r.name}</button>)}</div>

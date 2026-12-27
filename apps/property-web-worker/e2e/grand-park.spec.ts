@@ -35,3 +35,31 @@ for (const width of [360,1280]){
     await expect(page.getByText("Không tìm thấy căn theo lựa chọn này")).toBeVisible();
   });
 }
+
+test("Grand Park · project entry, tower controls and 3D viewer",async({page})=>{
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(base,{waitUntil:"domcontentloaded"});
+  await page.getByRole("link",{name:"Khám phá toàn khu",exact:true}).click();
+  const root=page.locator(".gp");
+  await root.getByRole("button",{name:"The Origami"}).click();
+  await expect(root.getByRole("status")).toContainText("chưa có");
+  await root.getByRole("button",{name:"Mô hình tòa S1.01"}).click();
+  await root.getByRole("slider").fill("145");
+  await root.getByLabel("Mã căn").selectOption("CH-06");
+  await root.getByRole("button",{name:"Xem 3D"}).click();
+  if(await page.evaluate(()=>Boolean(document.createElement("canvas").getContext("webgl2")))){
+    const canvas=root.locator(".viewer-canvas-wrap canvas");
+    await expect(canvas).toBeVisible({timeout:15000});
+    await root.getByLabel("Góc nhìn").selectOption("perspective");
+    await root.getByRole("button",{name:"Tường"}).click();
+    await expect(canvas).toBeVisible();
+    console.log("Grand Park WebGL2 canvas mounted");
+  } else {
+    await expect(root.locator(".gp-board svg")).toBeVisible();
+    console.log("Grand Park SVG fallback on native browser");
+  }
+  await root.getByRole("button",{name:"Xem 2D"}).click();
+  await expect(root.getByRole("button",{name:"PN 3"})).toBeVisible();
+  expect(errors).toEqual([]);
+});
