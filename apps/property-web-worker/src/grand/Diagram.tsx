@@ -1,7 +1,7 @@
 import {metric} from "./measure";
 import { Component, lazy, Suspense, useState, useEffect, type ReactNode } from "react";
 import type { FloorPlanDocument, ViewerMode } from "../types";
-import { DEFAULT_MATERIAL_PALETTES } from "@ancu/shared";
+import { DEFAULT_MATERIAL_PALETTES, LIGHTING_PRESETS, type LightingPreset } from "@ancu/shared";
 const Scene = lazy(()=>import("../viewer/FloorPlanViewer").then(m=>({default:m.FloorPlanViewer})));
 
 class SceneGuard extends Component<{children:ReactNode; fallback:ReactNode}> {
@@ -45,6 +45,9 @@ export function UnitScene({doc,three,initialRoom,report}:{doc:FloorPlanDocument;
   useEffect(()=>{if(three&&report)metric("try-3d")},[three,report]);
   const [furniture,toggle]=useState(true);
   const [mode,change]=useState<ViewerMode>("dollhouse");
+  const [light,changeLight]=useState<LightingPreset>("day");
+  const [dir,move]=useState("");
+  useEffect(()=>{const clear=()=>move("");window.addEventListener("blur",clear);return ()=>window.removeEventListener("blur",clear)},[]);
   const [walls,show]=useState(true);
   const [palette,setPalette]=useState(0);
   const [zoom,scale]=useState(1);
@@ -60,8 +63,9 @@ export function UnitScene({doc,three,initialRoom,report}:{doc:FloorPlanDocument;
   return <div className="gp-plan">
     <div className="gp-row">
       <button aria-pressed={furniture} onClick={()=>toggle(!furniture)}>Nội thất</button>
-      {render3d?<><button aria-pressed={walls} onClick={()=>show(!walls)}>Tường</button>
+      {render3d?<><button disabled={mode==="walk"} aria-pressed={walls||mode==="walk"} onClick={()=>show(!walls)}>Tường</button>
         <select aria-label="Góc nhìn" value={mode} onChange={e=>change(e.target.value as ViewerMode)}><option value="dollhouse">Toàn căn</option><option value="perspective">Phối cảnh</option><option value="walk">Đi bộ · WASD</option></select>
+        <select aria-label="Ánh sáng" value={light} onChange={e=>changeLight(e.target.value as LightingPreset)}>{Object.entries(LIGHTING_PRESETS).map(([id,p])=><option value={id} key={id}>{p.label}</option>)}</select>
         <select aria-label="Vật liệu" value={palette} onChange={e=>setPalette(+e.target.value)}>{DEFAULT_MATERIAL_PALETTES.map((p,i)=><option key={i} value={i}>{p.label}</option>)}</select></>:<button onClick={()=>scale(zoom===1?1.8:1)}>{zoom===1?"Phóng to":"Thu nhỏ"}</button>}
     </div>
     <div className="gp-board" onErrorCapture={()=>setLost(true)} ref={node=>{
@@ -71,10 +75,13 @@ export function UnitScene({doc,three,initialRoom,report}:{doc:FloorPlanDocument;
       return ()=>node.removeEventListener("webglcontextlost",lostContext,true);
     }}>
       {render3d?<SceneGuard fallback={fallback}><Suspense fallback={svg}>
-        <Scene document={walls?doc:{...doc,walls:doc.walls.map(w=>({...w,heightM:.06})),doors:[],windows:[]}} mode={mode} showFurniture={furniture} showLabels={false} focusRoomId={focus} materialPalette={DEFAULT_MATERIAL_PALETTES[palette]} roomOverlayOpacity={.96}/>
+        <Scene direction={dir} lightingPreset={light} showCeilings={mode==="walk"} document={walls||mode==="walk"?doc:{...doc,walls:doc.walls.map(w=>({...w,heightM:.06})),doors:[],windows:[]}} mode={mode} showFurniture={furniture} showLabels={false} focusRoomId={focus} materialPalette={DEFAULT_MATERIAL_PALETTES[palette]} roomOverlayOpacity={.96}/>
       </Suspense></SceneGuard>:three&&gpu!==null?fallback:svg}
     </div>
+    {render3d&&mode==="walk"&&<div className="gp-row" aria-label="Di chuyển trong căn hộ">
+      {["left","up","down","right"].map((id,i)=><button key={id} style={{touchAction:"none"}} aria-label={["Sang trái","Đi tới","Đi lùi","Sang phải"][i]} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(id)}} onLostPointerCapture={()=>move("")} onPointerUp={()=>move("")} onPointerCancel={()=>move("")}>{["←","↑","↓","→"][i]}</button>)}
+    </div>}
     <div className="gp-row">{doc.rooms.map(r=><button key={r.id} aria-pressed={focus===r.id} onClick={()=>select(focus===r.id?undefined:r.id)}>{r.name}</button>)}</div>
-    <small>{render3d?"Kéo để xoay, cuộn để phóng to.":"Cam là cửa vào, xanh lam là cửa sổ, khoảng trắng là lối mở."} Vị trí cửa, tường và đồ đạc là ước tính.</small>
+    <small>{render3d?mode==="walk"?"Giữ nút mũi tên hoặc WASD để đi, kéo để nhìn. Chọn phòng để chuyển vị trí.":"Kéo để xoay, cuộn để phóng to. Ánh sáng minh họa, không mô phỏng hướng nắng thực tế.":"Cam là cửa vào, xanh lam là cửa sổ, khoảng trắng là lối mở."} Vị trí cửa, tường và đồ đạc là ước tính.</small>
   </div>
 }

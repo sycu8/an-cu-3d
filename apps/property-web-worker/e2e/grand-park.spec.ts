@@ -52,6 +52,10 @@ test("Grand Park · project entry, tower controls and 3D viewer",async({page})=>
     const canvas=root.locator(".viewer-canvas-wrap canvas");
     await expect(canvas).toBeVisible({timeout:15000});
     await root.getByLabel("Góc nhìn").selectOption("perspective");
+    await root.getByLabel("Ánh sáng").selectOption("evening");
+    await root.getByLabel("Góc nhìn").selectOption("walk");
+    await expect(root.getByRole("button",{name:"Đi tới",exact:true})).toBeVisible();
+    await root.getByLabel("Góc nhìn").selectOption("perspective");
     await root.getByRole("button",{name:"Tường"}).click();
     await expect(canvas).toBeVisible();
     console.log("Grand Park WebGL2 canvas mounted");
@@ -88,4 +92,33 @@ test("Grand Park · measurements, room link, mirrored unit, feature switch",asyn
   await page.reload({waitUntil:"domcontentloaded"});
   await expect(page.getByText(/Trình xem căn hộ đang được bảo trì/)).toBeVisible();
   await expect(root).toHaveCount(0);
+});
+
+test("Grand Park · 17 towers, same stack across buildings, constrained advisor",async({page})=>{
+  await page.setViewportSize({width:360,height:820});
+  await page.goto(base+"/3d?tower=S1.02&floor=20&unit=CH-01&view=floor",{waitUntil:"domcontentloaded"});
+  const root=page.locator(".gp");
+  const click=(name:string)=>root.getByRole("button",{name,exact:true}).click();
+  await expect(root.getByText("16 căn trên tầng 20")).toBeVisible();
+  await expect(root.getByRole("button",{name:"CH-06",exact:true})).toHaveCount(0);
+  await click("Thêm vào so sánh · 0/3");
+  await root.getByLabel("Tòa The Rainbow",{exact:true}).selectOption("S5.01");
+  await expect(root.getByText("23 căn trên tầng 20")).toBeVisible();
+  await click("Thêm vào so sánh · 1/3");
+  await click("So sánh (2)");
+  await expect(root.locator("article")).toHaveCount(2);
+  await expect(root.locator("article").first()).toContainText("S1.02");
+  await expect(root.locator("article").last()).toContainText("S5.01");
+  await click("Tư vấn AI");
+  await root.getByLabel("Ngân sách (triệu đồng)").fill("3000");
+  await root.getByLabel("Đơn giá giả định").fill("50");
+  await page.route("**/api/grand-park/advisor",async route=>{
+    expect(route.request().postData()).not.toContain("3000");
+    await route.fulfill({json:{choice:{pick:0,check:"storage"}}});
+  });
+  await click("Nhờ AI chọn trong danh sách");
+  await expect(root.getByText(/AI gợi ý xem/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await click("Xem căn được gợi ý");
+  await expect(root.locator(".gp-board svg")).toBeVisible();
 });

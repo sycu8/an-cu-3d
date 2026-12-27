@@ -1,3 +1,4 @@
+import {Interiors,useFinish} from "./Interiors";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { Text } from "@react-three/drei";
@@ -57,9 +58,9 @@ function WallSolids({ plan, color }: { plan: WallMeshPlan; color: string }) {
 
 function DoorLeaf({
   wall,
-  opening,
+  opening, walk,
 }: {
-  wall: Wall;
+  wall: Wall; walk:boolean;
   opening: Extract<WallOpening, { kind: "door" }>;
 }) {
   const rotation = wallRotation(wall);
@@ -77,7 +78,7 @@ function DoorLeaf({
 
   return (
     <group position={[cx, 0, cz]} rotation={[0, -rotation, 0]}>
-      <group position={[hingeOffset, 0, 0]} rotation={[0, openAngle, 0]}>
+      {!walk&&<group position={[hingeOffset, 0, 0]} rotation={[0, openAngle, 0]}>
         <mesh
           position={[
             opening.swing === "right" ? -width / 2 + thickness / 2 : width / 2 - thickness / 2,
@@ -89,7 +90,7 @@ function DoorLeaf({
           <boxGeometry args={[width - 0.02, opening.heightM - 0.02, thickness]} />
           <meshStandardMaterial color="#8b6914" roughness={0.55} metalness={0.08} />
         </mesh>
-      </group>
+      </group>}
       <mesh position={[-width / 2, opening.heightM / 2, 0]}>
         <boxGeometry args={[0.04, opening.heightM, wall.thicknessM + 0.02]} />
         <meshStandardMaterial color="#6b5a45" roughness={0.7} />
@@ -116,10 +117,10 @@ function WindowPane({
 
   return (
     <group position={[cx, y, cz]} rotation={[0, -rotation, 0]}>
-      <mesh>
-        <boxGeometry args={[width, opening.heightM, wall.thicknessM * 0.35]} />
-        <meshStandardMaterial color="#a8b0b5" roughness={0.4} metalness={0.35} />
-      </mesh>
+      {[-1,1].map(k=><group key={k}>
+        <mesh position={[0,k*(opening.heightM-.04)/2,0]}><boxGeometry args={[width,.04,.075]}/><meshStandardMaterial color="#596865"/></mesh>
+        <mesh position={[k*(width-.04)/2,0,0]}><boxGeometry args={[.04,opening.heightM,.075]}/><meshStandardMaterial color="#596865"/></mesh>
+      </group>)}
       <mesh>
         <boxGeometry args={[width - 0.06, opening.heightM - 0.06, 0.03]} />
         <meshPhysicalMaterial
@@ -128,7 +129,7 @@ function WindowPane({
           opacity={0.35}
           roughness={0.08}
           metalness={0.05}
-          transmission={0.55}
+          transmission={0}
           thickness={0.02}
         />
       </mesh>
@@ -178,13 +179,14 @@ function RoomFloor({
   polygon,
   opacity,
   color = "#d4ebe8",
-  thickness = 0.08,
+  tiled,thickness = 0.08,
 }: {
   polygon: [number, number][];
   opacity: number;
   color?: string;
-  thickness?: number;
+  tiled:boolean; thickness?: number;
 }) {
+  const map=useFinish(tiled);
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
     if (polygon.length > 0) {
@@ -206,6 +208,7 @@ function RoomFloor({
     <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial
         color={color}
+        map={map}
         transparent={opacity < 0.99}
         opacity={opacity}
         roughness={0.9}
@@ -287,7 +290,7 @@ interface FloorPlanSceneProps {
   focusRoomId?: string;
   roomOverlayOpacity: number;
   materialPalette?: MaterialPalette;
-  groundColor?: string;
+  groundColor?: string; walk?:boolean;night?:boolean;
 }
 
 export function FloorPlanScene({
@@ -298,7 +301,7 @@ export function FloorPlanScene({
   focusRoomId,
   roomOverlayOpacity,
   materialPalette,
-  groundColor = "#f5f0ea",
+  groundColor = "#f5f0ea",walk=false,night=false,
 }: FloorPlanSceneProps) {
   const wallColor = materialPalette?.wall ?? "#e8e2d8";
   const floorColor = materialPalette?.floor ?? "#d4ebe8";
@@ -310,16 +313,17 @@ export function FloorPlanScene({
 
   const defaultWallHeight = document.walls[0]?.heightM ?? 2.8;
 
-  const visibleRooms = focusRoomId
+  const pilot=document.source.projectSlug==="vinhomes-grand-park"&&document.id.startsWith("review-")===false;
+  const visibleRooms = focusRoomId&&!walk&&!pilot
     ? document.rooms.filter((r) => r.id === focusRoomId)
     : document.rooms;
 
   const visibleFurniture = showFurniture
-    ? document.furniture.filter((f) => (focusRoomId ? f.roomId === focusRoomId : true))
+    ? document.furniture.filter((f) => (focusRoomId&&!walk&&!pilot ? f.roomId === focusRoomId : true))
     : [];
 
   const visibleFixtures = showFurniture
-    ? document.fixtures.filter((f) => (focusRoomId ? f.roomId === focusRoomId : true))
+    ? document.fixtures.filter((f) => (focusRoomId&&!walk&&!pilot ? f.roomId === focusRoomId : true))
     : [];
 
   return (
@@ -334,7 +338,7 @@ export function FloorPlanScene({
           <WallSolids plan={plan} color={wallColor} />
           {plan.openings.map((opening) =>
             opening.kind === "door" ? (
-              <DoorLeaf key={opening.id} wall={plan.wall} opening={opening} />
+              <DoorLeaf walk={walk} key={opening.id} wall={plan.wall} opening={opening} />
             ) : (
               <WindowPane key={opening.id} wall={plan.wall} opening={opening} />
             ),
@@ -347,8 +351,10 @@ export function FloorPlanScene({
           <RoomFloor
             polygon={room.polygon}
             opacity={Math.max(roomOverlayOpacity, 0.85)}
-            color={floorColor}
+            tiled={["kitchen","bathroom","balcony"].includes(room.type)}
+            color={room.id===focusRoomId&&!walk?"#a5cfbe":room.type==="bathroom"?"#cddcdb":room.type==="balcony"?"#b9b3a3":floorColor}
           />
+          {pilot&&showFurniture&&<Interiors room={room} wood={materialPalette?.cabinet??"#87694d"} accent={materialPalette?.accent??"#275753"} flipX={room.polygon[1][0]<room.polygon[0][0]} flipY={room.polygon[2][1]<room.polygon[1][1]} night={night}/>}
           <RoomCeiling
             polygon={room.polygon}
             heightM={defaultWallHeight}
