@@ -11,6 +11,7 @@ export interface Env {
   STATIC_ASSETS?: Fetcher;
   /** Cloudflare Images binding for resize/optimize from R2 bytes. */
   IMAGES?: ImagesBinding;
+  GRAND_PARK_ENABLED?: string;
   APP_VERSION?: string;
   AI_GATEWAY_ACCOUNT_ID?: string;
   AI_GATEWAY_ID?: string;

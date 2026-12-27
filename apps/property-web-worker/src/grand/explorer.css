@@ -28,3 +28,7 @@
 .gp footer{padding:1.15rem 0;margin:1.6rem 0;border-top:1px solid #cdd9cc;background:transparent;color:inherit}
 .gp small{font-size:.87rem;line-height:1.55;display:block;margin:.6rem 0}
 @media(max-width:780px){.gp-grid{grid-template-columns:100%;gap:.8rem}.gp .gp-row button{flex:1 0 auto}.gp nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.gp nav button{font-size:.87rem;padding:.3rem}.gp-board{padding:.6rem}.gp .gp-row{font-size:.94rem}.gp-row>span{width:100%}.gp .gp-row select{padding:.35rem}.gp-board>svg{max-height:58vh}}
+.gp-board.gp-measure{text-align:left;background:#fbf9f1;margin-block:1rem}
+.gp-measure h3{margin-top:0}
+.gp-measure label{max-width:100%}
+.gp-measure input[type=number]{box-sizing:border-box}

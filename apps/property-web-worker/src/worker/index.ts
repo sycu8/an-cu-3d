@@ -646,8 +646,16 @@ async function handleApi(
   const admin = await handleAdmin(request, env, ctx, requestId);
   if (admin) return admin;
 
+  if(path==="/api/grand-park/config"){
+    return json({enabled:env.GRAND_PARK_ENABLED!=="0"},requestId,200,"no-store");
+  }
+  // Aggregate by path and status in the existing request log. No identifiers or D1 writes.
+  if(/^\/api\/grand-park\/events\/(open|plan|analysis|try-3d|fallback)$/.test(path)){
+    return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
+  }
   const planPath = path.match(/^\/api\/projects\/vinhomes-grand-park\/S1\.01\/(\d{1,2})\/(CH-\d{2})$/);
   if (planPath) {
+    if(env.GRAND_PARK_ENABLED==="0")return json({error:"not_published"},requestId,404,"no-store");
     const doc = await publishedPlan(env,Number(planPath[1]),planPath[2]).catch(()=>null);
     if(!doc)return json({error:"not_published"},requestId,404,"no-store");
     return json({doc},requestId,200,"public, max-age=3600");

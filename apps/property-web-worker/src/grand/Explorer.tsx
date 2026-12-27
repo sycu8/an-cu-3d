@@ -1,5 +1,7 @@
 import { District, districts } from "./District";
-import {useEffect, useMemo, useState} from "react";
+import {Measure,blankVisit,type Visit} from "./RoomMeasure";
+import {metric,checkSize} from "./measure";
+import {useRef,useEffect, useMemo, useState} from "react";
 import {Link, useSearchParams} from "react-router";
 import {blank, brochure, byCode, fmt, range, scenario, selection, slug, suitability, towerUrl, units, views, type Money, type Unit, type View} from "./inventory";
 import {buildPlan} from "./model";
@@ -74,6 +76,18 @@ function Finance({unit,value,change}:{unit:Unit;value:Money;change:(v:Money)=>vo
 export default function Explorer(){
   const [params,set]=useSearchParams();
   const active=selection(params);
+  const [visits,record]=useState<Record<string,Visit>>({});
+  const [focus,target]=useState<{key:string;room:string}>();
+  const opened=useRef(new Set<string>());
+  useEffect(()=>{
+    if(!active)return;
+    const once=(name:Parameters<typeof metric>[0])=>{
+      if(!opened.current.has(name)){opened.current.add(name);metric(name)}
+    };
+    once("open");
+    if(active.view==="2d"||active.view==="3d")once("plan");
+    if(active.view==="analysis")once("analysis");
+  },[active?.view]);
   const [need,setNeed]=useState(2);
   const [office,setOffice]=useState(false);
   const [money,setMoney]=useState<Record<string,Money>>({});
@@ -119,14 +133,16 @@ export default function Explorer(){
     {view==="floor"&&<div className="gp-grid"><Floor selected={unit} choose={u=>go("floor",u)}/><div><h2>19 căn trên tầng {floor}</h2>
       <div className="gp-codes">{units.map(u=><button key={u.code} onClick={()=>go("floor",u)} aria-pressed={u===unit}>{u.code}</button>)}</div>{facts}
       <div className="gp-row"><button className="gp-main" onClick={()=>go("2d")}>Mở mặt bằng {unit.code}</button>{shortlist}</div></div></div>}
-    {(view==="2d"||view==="3d")&&<div className="gp-grid"><UnitScene key={key} doc={doc} three={view==="3d"}/><div>
+    {(view==="2d"||view==="3d")&&<div className="gp-grid"><UnitScene key={key} initialRoom={focus?.key===key?focus.room:undefined} report doc={doc} three={view==="3d"}/><div>
       {facts}<h3>Bố trí minh họa</h3><p>Dựng lại từ sơ đồ tầng. Kích thước phòng, cửa và nội thất chưa được đo tại căn thực tế. Không dùng để đặt đóng đồ.</p>
       <div className="gp-row"><button className="gp-main" onClick={()=>go("analysis")}>Phân tích căn này</button>{shortlist}</div>
     </div></div>}
     {view==="analysis"&&<div className="gp-grid"><div>{facts}{needs}<h3>{suitability(unit,need,office)}</h3>
       <p>{unit.beds} phòng ngủ riêng cho nhu cầu {need+Number(office)} phòng. {unit.kind.endsWith("+")?"Có thể khảo sát phần đa năng làm góc học tập.":""}</p>
       <p>Thông thủy bằng {fmt(unit.net/unit.gross*100)}% diện tích tim tường. Chênh lệch {fmt(unit.gross-unit.net)} m² do cách đo, không phản ánh diện tích lãng phí.</p>
+      <Measure rooms={doc.rooms} value={visits[key]??blankVisit} change={v=>record({...visits,[key]:v})} show={room=>{target({key,room});go("2d")}}/>
       <h3>Khi đi xem căn</h3>
+      <button onClick={()=>go("floor")}>Xem vị trí căn so với thang</button>
       <p>{[1,11].includes(units.indexOf(unit)+1)?"Căn ở gần sảnh thang trên sơ đồ. Kiểm tra độ riêng tư khi mở cửa và tiếng người qua lại.":"Đi thử từ sảnh thang tới cửa căn, kiểm tra đường vận chuyển đồ cồng kềnh."} {unit.beds===0?"Kiểm tra chỗ ngăn bếp và giường.":"Đo khoảng mở cửa tủ, lối đi cạnh giường và chỗ đặt bàn."}</p>
       <p>Đối chiếu hướng ban công, nắng chiều và vật cản tại tầng {floor}. Chưa có số đo để kết luận tầm nhìn, tiếng ồn hoặc độ vừa của nội thất.</p>{shortlist}
       <h3>Quy hoạch và kết nối</h3>
@@ -137,8 +153,11 @@ export default function Explorer(){
       {saved.length<2&&<p>Chọn ít nhất hai căn để đối chiếu. Thay đổi tầng hoặc mã căn ở đầu trang rồi thêm vào so sánh.</p>}
       <div className="gp-compare">{saved.map(k=>{
         const [level,code]=k.split("/");const u=byCode(code)!;const r=scenario(u,money[k]??blank);
+        const visit=visits[k],fit=visit&&checkSize(visit.size);
         return <article key={k}><h3>Tầng {level} · {code}</h3><p>{u.kind} · {fmt(u.net)} m² thông thủy</p><b>{suitability(u,need,office)}</b>
         <p>{r?fmt(r.perM2)+" triệu/m² · "+fmt(r.annual)+" triệu/năm sau trả nợ · Lợi suất trước vay "+fmt(r.yield)+"%":"Chưa nhập đủ giả định tài chính."}</p>
+        {fit&&<p>{visit.item} · {fit.ok?"Đủ chỗ":"Thiếu chỗ"} theo số đo đã nhập.</p>}
+        <small><a href={brochure+"#page=2"}>Loại căn và diện tích · trang 2</a> · Nhu cầu, giá và số đo do bạn nhập.</small>
         <div className="gp-row"><button onClick={()=>go("analysis",u,+level)}>Xem phân tích</button><button onClick={()=>save(saved.filter(i=>i!==k))}>Bỏ căn</button></div></article>})}</div></>}
     <footer>{source}</footer>
   </div>
