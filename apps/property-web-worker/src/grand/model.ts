@@ -18,8 +18,8 @@ const plans:Record<Kind,Plan>={
   ]},
   "2PN":{w:8,h:7,entry:1.15,zones:[
     ["balcony",0,0,1,2.85],["living",1,0,3.9,2.85],["kitchen",4.9,0,3.1,2.85],
-    ["bedroom",0,2.85,3.5,3.05],["balcony",0,5.9,3.5,1.1],
-    ["corridor",3.5,2.85,1.65,2.1],["balcony",3.5,4.95,1.65,2.05],
+    ["bedroom",0,2.85,3.5,3.05],
+    ["corridor",3.5,2.85,1.65,2.7],["balcony",3.5,5.55,1.65,1.45],
     ["bathroom",5.15,2.85,1.27,1.7],["bathroom",6.42,2.85,1.58,1.7],
     ["bedroom",5.15,4.55,2.85,2.45],
   ]},
@@ -30,8 +30,8 @@ const plans:Record<Kind,Plan>={
     ["bedroom",0,6.1,3.3,3.35],["bedroom",4.7,5.95,3.3,3.5],["balcony",3.3,7.5,1.4,1.95],
   ]},
   Studio:{w:7.1,h:4,entry:1.48,zones:[
-    ["balcony",0,0,1.5,1.24],["living",0,1.24,3,2.76],["living",3,2,2.2,2],
-    ["living",1.5,0,1.5,1.24],["kitchen",3,0,4.1,2],["bathroom",5.2,2,1.9,2],
+    ["balcony",0,0,1.5,1.24],["other",0,1.24,3,2.76],["living",3,2,2.2,2],
+    ["corridor",1.5,0,1.5,1.24],["kitchen",3,0,4.1,2],["bathroom",5.2,2,1.9,2],
   ]},
 };
 export const names:Record<Room["type"],string>={living:"Khách",bedroom:"PN",balcony:"Lô gia",other:"Đa năng",kitchen:"Bếp",corridor:"Lối đi",bathroom:"WC",storage:"Kho"};
@@ -45,20 +45,28 @@ export function buildPlan(u:Unit, raw?:Plan):FloorPlanDocument {
     return id;
   }
   wall(0,0,w,0,true);
-  wall(0,h,w,h,true);
-  wall(0,0,0,h,true);
+  // On the two-bedroom stack the service recess abuts the adjacent
+  // apartment. Do not turn the recess into an extra balcony.
+  const notch=!raw&&u.kind==="2PN";
+  wall(notch?3.5:0,h,w,h,true);
+  wall(0,0,0,notch?5.9:h,true);
+  if(notch){
+    wall(0,5.9,3.5,5.9,true);
+    wall(3.5,5.9,3.5,h,true);
+  }
   doors.push({id:"entry",wallId:wall(w,0,w,h,true),widthM:.86,heightM:2.1,swing:"unknown",offsetM:entry-.43});
   for(const [type,x,y,a,b] of zones){
     const id="r"+rooms.length;
     const num=rooms.filter(r=>r.type===type).length+1;
-    const name=names[type]+(type==="bedroom"||num>1?" "+num:"");
+    const sleeping=!raw&&u.kind==="Studio"&&type==="other";
+    const name=sleeping?"Khu ngủ":names[type]+(type==="bedroom"||num>1?" "+num:"");
     rooms.push({type,id,name,polygon:[at(x,y),at(x+a,y),at(x+a,y+b),at(x,y+b)]});
-    if((type==="bedroom"||type==="living")&&a>=2&&b>=2){
-      furniture.push({id:"f"+id,catalogId:type==="bedroom"?"bed-single":"sofa-3seat",roomId:id,position:at(x+a/2,y+b/2),rotationRad:0,scale:1});
+    if((sleeping||type==="bedroom"||type==="living")&&a>=2&&b>=2){
+      furniture.push({id:"f"+id,catalogId:sleeping||type==="bedroom"?"bed-single":"sofa-3seat",roomId:id,position:at(x+a/2,y+b/2),rotationRad:0,scale:1});
     }
-    if(type==="bedroom"||type==="balcony"){
+    if(sleeping||type==="bedroom"||type==="balcony"){
       const side=y===0?0:Math.abs(y+b-h)<.001?1:x===0?2:-1;
-      if(side>=0)windows.push({id:"win"+id,wallId:"w"+side,widthM:(side===2?b:a)*.55,offsetM:(side===2?y:x)+(side===2?b:a)*.2,sillHeightM:.85,heightM:1.35});
+      if(side>=0)windows.push({id:"win"+id,wallId:"w"+side,widthM:(side===2?b:a)*.55,offsetM:(side===2?y:x)+(side===2?b:a)*.2-(side===1&&notch?3.5:0),sillHeightM:.85,heightM:1.35});
     }
   }
   // Partition shared edges only once. Leave living, kitchen and passage open.
@@ -73,9 +81,9 @@ export function buildPlan(u:Unit, raw?:Plan):FloorPlanDocument {
     if(end-start<.01)continue;
     const wallId=vertical?wall(l,start,l,end):wall(start,t,end,t);
     const idx=enclosed.has(type)?i:j;
-    const access=!enclosed.has(type)||!enclosed.has(other)||([type,other].includes("bedroom")&&[type,other].includes("balcony"));
+    const access=!enclosed.has(type)||!enclosed.has(other);
     if(access&&end-start>=.8&&!connected.has(idx)){
-      doors.push({id:"d"+wallId,wallId,widthM:.74,heightM:2.1,offsetM:(end-start-.74)/2,swing:"unknown"});
+      doors.push({id:"d"+wallId,wallId,widthM:.74,heightM:2.1,offsetM:(end-start-.74)/2,swing:"unknown",connectsRoomIds:[rooms[i].id,rooms[j].id]});
       connected.add(idx);
     }
   }

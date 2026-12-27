@@ -13,9 +13,13 @@ describe("The Rainbow S1.01",()=>{
       const doc=parseFloorPlanDocument(buildPlan(u));
       expect(doc.rooms.filter(r=>r.type==="bedroom")).toHaveLength(u.beds);
       expect(doc.source.verificationStatus).toBe("illustrative");
+      for(const r of doc.rooms.filter(room=>["bedroom","bathroom","balcony"].includes(room.type))){
+        expect(doc.doors.some(d=>d.connectsRoomIds?.includes(r.id)),u.code+" "+r.name).toBe(true);
+      }
       expect(doc.netAreaSqM).toBeLessThan(u.gross);
       for(const opening of [...doc.windows,...doc.doors]){
         const a=doc.walls.find(w=>w.id===opening.wallId)!;
+        expect(opening.offsetM).toBeGreaterThanOrEqual(0);
         expect(opening.offsetM+opening.widthM).toBeLessThanOrEqual(Math.hypot(a.start[0]-a.end[0],a.start[1]-a.end[1])+.001);
       }
       for(const floor of range){
@@ -23,6 +27,14 @@ describe("The Rainbow S1.01",()=>{
         expect(loc?.unit).toBe(u);
         codes.add(loc?.floor+"/"+loc?.unit.code);
       }
+    }
+    for(const u of units.filter(item=>item.kind==="Studio")){
+      const plan=buildPlan(u);
+      expect(plan.rooms.filter(r=>r.type==="living")).toHaveLength(1);
+      expect(plan.rooms.some(r=>r.name==="Khu ngủ")).toBe(true);
+    }
+    for(const u of units.filter(item=>item.kind==="2PN")){
+      expect(buildPlan(u).rooms.filter(r=>r.type==="balcony")).toHaveLength(2);
     }
     expect(codes.size).toBe(437);
     expect(legacy("3br","3d")).toContain("CH-06");
