@@ -14,6 +14,19 @@ const estates:Estate[]=[
   {id:"ocean-park-3",name:"Ocean Park 3",city:"Hưng Yên",area:"The Crown",house:"Nhà liền kề 50–191,5 m².",villa:"Đơn lập 180–603,8 m², song lập 120–414,4 m², tứ lập 118,3–205,5 m².",check:"Xem mặt tiền, lối đi bên hông và khoảng cách tới các khu hoạt động buổi tối.",url:"blog/biet-thu-vinhomes-ocean-park-3-thiet-ke-gia-ban"}
 ];
 const clean=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replaceAll("đ","d").trim();
+export function EstateResults({query}:{query:string}){
+  const search=clean(query);
+  if(!search)return null;
+  const villas=/biệt thự|biet thu|villa/.test(search);
+  const term=search.replace(/biet thu|villa|nha pho|lien ke|shophouse/g,"").trim();
+  const choices=estates.filter(e=>
+    clean("Vinhomes "+e.name+" "+e.area+" "+e.city).includes(term)&&
+    (e.house||!(/nha pho|lien ke|shophouse/.test(search))));
+  if(!choices.length)return null;
+  return <section><h2>Nhà thấp tầng phù hợp</h2><div className="ac-links">
+    {choices.map(e=><Link className="btn btn-secondary" key={e.id} to={"/projects?type="+(villas||!e.house?"villa":"house")+"&estate="+e.id}>{e.name} ↗</Link>)}
+  </div></section>;
+}
 export function Categories(){
   const [p]=useSearchParams();
   return <nav aria-label="Loại nhà" className="ac-categories">{[["apartment","Căn hộ"],["house","Nhà phố"],["villa","Biệt thự"]].map(([t,label])=>

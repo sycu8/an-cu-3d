@@ -27,7 +27,7 @@ export function layout(tower:string,u:Unit){
   const face=bearing(tower,u.code);
   const n=Number(u.code.slice(3));
   const single=u.kind==="Studio";
-  const copy={...u,mx:face==="Đông Nam",my:[3,6,11,17].includes(n)};
+  const copy={...u,mx:face==="Đông Nam",my:[3,7,11,18].includes(n)};
   const doc=face?buildPlan(copy,single?{w:7.6,h:4,entry:1.55,zones:studio}
     :{w:8.3,h:7.2,entry:1.37,zones:twin}):buildPlan(u);
   if(face){

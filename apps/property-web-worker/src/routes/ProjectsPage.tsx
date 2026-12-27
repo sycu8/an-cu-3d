@@ -1,4 +1,4 @@
-import {Categories, Estates} from "./Estates";
+import {Categories, Estates, EstateResults} from "./Estates";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ProjectCard } from "../components/ProjectCard";
@@ -59,6 +59,7 @@ function Apartments() {
         }}
       />
 
+      {!filters.amenity&&!filters.district&&!filters.priceBand&&filters.bedrooms==null&&<EstateResults query={filters.q}/>}
       {filters.amenity && (
         <p className="projects-amenity-hint">
           Đang ưu tiên tiện ích &ldquo;{filters.amenity}&rdquo; —{" "}
@@ -71,7 +72,7 @@ function Apartments() {
 
       {filtered.length === 0 ? (
         <p className="projects-empty">
-          Không có dự án khớp tiêu chí. Thử nới khoảng giá hoặc bỏ lọc phòng ngủ.
+          Không có dự án căn hộ khớp tiêu chí. Thử nới khoảng giá hoặc bỏ lọc phòng ngủ.
         </p>
       ) : (
         <div className="grid-projects">

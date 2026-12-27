@@ -26,7 +26,7 @@ function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:stri
   const floors=levels(preview);
   const at=preview===tower?floor:3;
   const top=floors[floors.length-1];
-  const grid=inventory(preview,3);
+  const grid=floors.flatMap(n=>inventory(preview,n));
   const width=Math.max(...grid.map(u=>u.x+u.width));
   const height=Math.max(...grid.map(u=>u.y+u.height));
   const scale=230/Math.max(width,height);
@@ -43,12 +43,12 @@ function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:stri
           <title>{preview} · Tầng {n}</title>
           {inventory(preview,n).map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill={n===at?"#e58542":n===top?"#fffdf1":"#86b5a7"} stroke="#29594d" strokeWidth={1/scale}/>)}
         </g>)}
-        <text x="16" y="31" fill="#1b564b" fontWeight="bold">{preview} · The Rainbow</text>
+        <text x="16" y="31" fill="#1b564b" fontWeight="bold">{preview} · {districts[zone][0]}</text>
         <text x="16" y="55" fill="#885129">Tầng {at}</text>
       </svg>
       <label>Góc xoay <input type="range" min="0" max="360" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
     </div>
-    <small>Hình khối minh họa các tầng căn hộ 3–{top} của {preview}. Chưa có cao độ và đường bao công trình được xác minh.</small></>}
+    <small>Hình khối minh họa các tầng căn hộ 3–{top} của {preview}. Vị trí các ô theo thứ tự mã, chưa xác minh cao độ và đường bao.</small></>}
   </div><div>
     <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{if(zone!==i)setPreview(tower);setZone(i);setTower(false)}}>{a}</button>)}</div>
     <p>{districts[zone][1]} <a href={"https://market.vinhomes.vn/"+districts[zone][2]}>Xem nguồn</a></p>
@@ -142,6 +142,7 @@ export default function Explorer(){
   const direction=bearing(tower,unit.code);
   const facts=<div className="gp-notice"><strong>{unit.code} · {unit.kind} · Tầng {floor}</strong>
     <p>{fmt(unit.net)} m² thông thủy · {fmt(unit.gross)} m² tim tường</p>
+    <small>Diện tích tham khảo từ bảng căn. Một số nhãn nhỏ có thể đọc sai. <a href={reference(tower,floor)} target="_blank" rel="noreferrer">Đối chiếu tài liệu tầng {floor}</a></small>
     <small>{unit.kind.endsWith("+")?"Phần đa năng không tính là một phòng ngủ độc lập.":unit.beds===0?"Studio dùng chung không gian ngủ và sinh hoạt.":"Số phòng theo loại căn trong tài liệu."}</small></div>;
   return <div className="container gp">
     <Link to={path}>← Vinhomes Grand Park</Link>
