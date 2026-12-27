@@ -3,7 +3,7 @@ import {Measure,blankVisit,type Visit} from "./RoomMeasure";
 import {metric,checkSize} from "./measure";
 import {useRef,useEffect, useMemo, useState} from "react";
 import {Link, useSearchParams} from "react-router";
-import {blank, fmt, range, scenario, slug, suitability, units, views, type Money, type Unit, type View} from "./inventory";
+import {blank, fmt, scenario, slug, suitability, units, views, type Money, type Unit, type View} from "./inventory";
 import {inventory,levels,chooseAddress,planFor,reference,resolve,rainbow} from "./catalog";
 import {Directory,LevelMap} from "./Directory";
 import {Advisor} from "./Advisor";
@@ -19,29 +19,37 @@ function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:stri
   const [angle,rotate]=useState(32);
   const [zone,setZone]=useState(0);
   const [showTower,setTower]=useState(false);
+  const [preview,setPreview]=useState(tower);
+  const floors=levels(preview);
+  const at=preview===tower?floor:3;
+  const top=floors[floors.length-1];
+  const grid=inventory(preview,3);
+  const width=Math.max(...grid.map(u=>u.x+u.width));
+  const height=Math.max(...grid.map(u=>u.y+u.height));
+  const scale=230/Math.max(width,height);
   return <div className="gp-grid"><div>
     <div className="gp-row">
       <button aria-pressed={!showTower} onClick={()=>setTower(false)}>Sơ đồ toàn khu</button>
-      <button aria-pressed={showTower} onClick={()=>{setTower(true);setZone(0)}}>Mô hình tòa S1.01</button>
+      <button aria-pressed={showTower} onClick={()=>{setTower(true);setZone(0)}}>Mô hình tòa {preview}</button>
     </div>
-    {!showTower?<District zone={zone} pick={setZone}/>:<>
+    {!showTower?<District zone={zone} pick={i=>{if(zone!==i)setPreview(tower);setZone(i)}}/>:<>
     <div className="gp-board">
-      <svg viewBox="0 0 520 435" aria-label="Mô hình khối tòa S1.01 theo tầng, tỷ lệ minh họa">
+      <svg viewBox="0 0 520 435" aria-label={"Mô hình khối tòa "+preview+" theo tầng, tỷ lệ minh họa"}>
         <ellipse cx="258" cy="362" rx="199" ry="50" fill="#bfd0ba"/>
-        {range.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*11)+") scale(1 .31) rotate("+angle+") scale(.71 .48) translate(-140 -330)"} onClick={()=>choose("S1.01",n)} style={{cursor:"pointer"}}>
-          <path d="M4 16H85V103H102V23H182V283H163V296H274V664H104V428H131V405H85V426H4Z" stroke="#29594d" strokeWidth="3" fill={(tower==="S1.01"?floor:3)===n?"#e58542":n===25?"#fffdf1":"#86b5a7"}/>
-          {n===25&&units.map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill="#e1eadc" stroke="#78958b" strokeWidth="2"/>)}
+        {floors.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*245/(top-3))+") scale(1 .34) rotate("+angle+") scale("+scale+") translate("+(-width/2)+" "+(-height/2)+")"} onClick={()=>choose(preview,n)} style={{cursor:"pointer"}}>
+          <title>{preview} · Tầng {n}</title>
+          {inventory(preview,n).map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill={n===at?"#e58542":n===top?"#fffdf1":"#86b5a7"} stroke="#29594d" strokeWidth={1/scale}/>)}
         </g>)}
-        <text x="16" y="31" fill="#1b564b" fontWeight="bold">S1.01 · The Rainbow</text>
-        <text x="16" y="55" fill="#885129">Tầng {tower==="S1.01"?floor:3}</text>
+        <text x="16" y="31" fill="#1b564b" fontWeight="bold">{preview} · The Rainbow</text>
+        <text x="16" y="55" fill="#885129">Tầng {at}</text>
       </svg>
       <label>Góc xoay <input type="range" min="0" max="360" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
     </div>
-    <small>Hình khối minh họa các tầng căn hộ 3–25 của S1.01. Chưa có cao độ và đường bao công trình được xác minh.</small></>}
+    <small>Hình khối minh họa các tầng căn hộ 3–{top} của {preview}. Chưa có cao độ và đường bao công trình được xác minh.</small></>}
   </div><div>
-    <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{setZone(i);setTower(false)}}>{a}</button>)}</div>
+    <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{if(zone!==i)setPreview(tower);setZone(i);setTower(false)}}>{a}</button>)}</div>
     <p>{districts[zone][1]} <a href={"https://market.vinhomes.vn/"+districts[zone][2]}>Xem nguồn</a></p>
-    <Directory key={zone} zone={zone} initial={showTower?"S1.01":tower} floor={showTower&&tower!=="S1.01"?3:floor} choose={choose}/>
+    <Directory key={zone} zone={zone} initial={tower} floor={floor} preview={setPreview} choose={choose}/>
     <h3>Vị trí và tiện ích</h3><p>Xem đường vào dự án, công viên và các điểm xung quanh trước khi chọn căn.</p>
     <div className="gp-row"><Link to={"/map?project="+slug}>Mở bản đồ</Link><a href="https://market.vinhomes.vn/phan-khu/the-rainbow-vinhomes-grand-park">Tổng mặt bằng The Rainbow</a></div>
   </div></div>
@@ -173,7 +181,7 @@ export default function Explorer(){
         {fit&&<p>{visit.item} · {fit.ok?"Đủ chỗ":"Thiếu chỗ"} theo số đo đã nhập.</p>}
         <small><a href={reference(t,level)}>Loại căn và diện tích</a> · Nhu cầu, giá và số đo do bạn nhập.</small>
         <div className="gp-row"><button onClick={()=>go("analysis",u,level,t)}>Xem phân tích</button><button onClick={()=>save(saved.filter(i=>i!==k))}>Bỏ căn</button></div></article>})}</div></>}
-    <div hidden={view!=="advisor"}><Advisor tower={tower} floor={floor} needs={view==="advisor"?needs:null} rooms={need+Number(office)} office={office} money={money} open={(t,n,u,v)=>go(v,u,n,t)} saved={saved} save={save}/></div>
+    <Advisor tower={tower} floor={floor} needs={view==="advisor"?needs:null} rooms={need+Number(office)} office={office} money={money} open={(t,n,u,v)=>go(v,u,n,t)} saved={saved} save={save}/>
     {view!=="site"&&<footer><small><a href={reference(tower,floor)} target="_blank" rel="noreferrer">Bản vẽ gốc · {tower} · tầng {floor}</a> · Mã theo hồ sơ tham khảo, không thể hiện tình trạng mua bán. Sơ đồ nội thất chỉ để minh họa.</small></footer>}
   </div>
 }

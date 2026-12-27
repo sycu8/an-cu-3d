@@ -11,6 +11,7 @@ export function Advisor({tower,floor,needs,rooms,office,money,open,saved,save}:P
   const [rate,price]=useState("");
   const [busy,wait]=useState(false);
   const [answer,set]=useState<{key:string;choice:Pick|null}>();
+  if(!needs)return null;
   const filter={tower:all?"":tower,floor,goal,people,rooms,budget:+budget,rate:+rate};
   const rows=shortlist(filter,money);
   const key=JSON.stringify([filter,office,rows.map(r=>[r.key,r.cost,r.netYield])]);
