@@ -74,9 +74,26 @@ async function collect(env:Env,index:number){
       if(!env.AI)throw Error("AI unavailable");
       let binary="";
       for(let j=0;j<bytes.length;j+=8192)binary+=String.fromCharCode(...bytes.subarray(j,j+8192));
-      const ai=env.AI as unknown as {run:(model:string,request:Record<string,string|number|boolean>)=>Promise<{answer:string}>};
-      const response=await ai.run("@cf/moondream/moondream3.1-9B-A2B",{task:"query",reasoning:false,max_tokens:1100,temperature:0,question:prompt,image:"data:image/jpeg;base64,"+btoa(binary)});
-      const doc=parseDraft(response.answer,index-2);
+      // Keep one bounded inference per new sheet. Ask for a single layout
+      // and validate it independently before it enters the private queue.
+      const ai = env.AI as unknown as {
+        run(model:string, request:Record<string,unknown>):Promise<{
+          choices?:Array<{finish_reason?:string;message?:{content?:string}}>;
+        }>
+      };
+      const beds = index-2;
+      const response=await ai.run("@cf/google/gemma-4-26b-a4b-it",{
+        messages:[{role:"user",content:[
+          {type:"text",text:prompt+" Return one object, no markdown. Use only the listed room types. Expected bedroom count "+beds+". Do not merge diagrams."},
+          {type:"image_url",image_url:{url:"data:image/jpeg;base64,"+btoa(binary)}}
+        ]}],
+        temperature:0,
+        max_tokens:1500,
+        chat_template_kwargs:{enable_thinking:false}
+      });
+      const choice=response.choices?.[0];
+      if(choice?.finish_reason!=="stop"||!choice.message?.content)throw Error("Incomplete vision output");
+      const doc=parseDraft(choice.message.content,beds);
       doc.source.sourceHash=digest;
       await env.ASSETS.put(key+".json",JSON.stringify(doc));
       documentKey=key+".json";state="review";
