@@ -77,9 +77,12 @@ test("Grand Park · measurements, room link, mirrored unit, feature switch",asyn
   await click("Xem PN 1 trên sơ đồ");
   await expect(root.getByRole("button",{name:"PN 1"})).toHaveAttribute("aria-pressed","true");
   await click("Phân tích");
+  await expect(root.getByLabel("Rộng món đồ")).toHaveValue("160");
   await root.getByLabel("Mã căn").selectOption("CH-08");
+  await expect(root.locator("h1")).toContainText("CH-08");
   await expect(root.getByLabel("Rộng món đồ")).toHaveValue("");
   await root.getByLabel("Mã căn").selectOption("CH-04");
+  await expect(root.locator("h1")).toContainText("CH-04");
   await expect(root.getByLabel("Rộng món đồ")).toHaveValue("160");
   await page.route("**/api/grand-park/config",route=>route.fulfill({json:{enabled:false}}));
   await page.reload({waitUntil:"domcontentloaded"});

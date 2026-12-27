@@ -76,6 +76,10 @@ function Finance({unit,value,change}:{unit:Unit;value:Money;change:(v:Money)=>vo
 export default function Explorer(){
   const [params,set]=useSearchParams();
   const active=selection(params);
+  // Select controls persist during router transitions. Apply quick changes
+  // to the pending selection, not to the last rendered tab.
+  const pending=useRef(active);
+  useEffect(()=>{pending.current=active},[params]);
   const [visits,record]=useState<Record<string,Visit>>({});
   const [focus,target]=useState<{key:string;room:string}>();
   const opened=useRef(new Set<string>());
@@ -113,6 +117,7 @@ export default function Explorer(){
   const {view,floor}=active;
   const key=floor+"/"+unit.code;
   function go(v:View,u=active!.unit,n=floor){
+    pending.current={unit:u,view:v,floor:n};
     set({tower:"S1.01",floor:String(n),unit:u.code,view:v});
   }
   const needs=<div><h3>Nhu cầu sử dụng</h3><div className="gp-row"><label>Phòng ngủ riêng <select value={need} onChange={e=>setNeed(+e.target.value)}>{[0,1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={office} onChange={e=>setOffice(e.target.checked)}/> Thêm phòng làm việc riêng</label></div></div>;
@@ -125,8 +130,8 @@ export default function Explorer(){
     <h1>{view==="site"?"Khám phá Grand Park":"S1.01 · Tầng "+floor+" · "+unit.code}</h1>
     <div className="gp-row">
       <span>The Rainbow · S1.01</span>
-      <label>Tầng <select value={floor} onChange={e=>go(view,unit,+e.target.value)}>{range.map(n=><option key={n}>{n}</option>)}</select></label>
-      <label>Căn <select aria-label="Mã căn" value={unit.code} onChange={e=>go(view==="site"?"floor":view,byCode(e.target.value)!)}>{units.map(u=><option value={u.code} key={u.code}>{u.code} · {u.kind}</option>)}</select></label>
+      <label>Tầng <select value={floor} onChange={e=>{const p=pending.current??active;go(p.view,p.unit,+e.target.value)}}>{range.map(n=><option key={n}>{n}</option>)}</select></label>
+      <label>Căn <select aria-label="Mã căn" value={unit.code} onChange={e=>{const p=pending.current??active;go(p.view==="site"?"floor":p.view,byCode(e.target.value)!,p.floor)}}>{units.map(u=><option value={u.code} key={u.code}>{u.code} · {u.kind}</option>)}</select></label>
     </div>
     <nav className="gp-row" aria-label="Khám phá căn hộ">{views.map((v,i)=><button key={v} onClick={()=>go(v)} aria-pressed={view===v}>{tabs[i]}{v==="compare"&&saved.length?" ("+saved.length+")":""}</button>)}</nav>
     {view==="site"&&<Site floor={floor} choose={n=>go("floor",unit,n)}/>}
