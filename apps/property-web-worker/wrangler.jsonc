@@ -18,8 +18,8 @@
     "ENGINE_BASE_URL": "https://ancu-floorplan-engine.sycu-lee.workers.dev"
   },
   "triggers": {
-    // Weekly Monday 01:00 UTC — draft blog suggestion only (no auto-publish)
-    "crons": ["0 1 * * 1"]
+    // Weekly plan and blog refresh. Check public market tables daily at 06:15 Vietnam time.
+    "crons": ["0 1 * * 1", "15 23 * * *"]
   },
   "assets": {
     "directory": "./dist",

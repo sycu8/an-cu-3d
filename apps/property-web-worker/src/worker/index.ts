@@ -1,3 +1,4 @@
+import {bootstrapPrices,readSeries,refreshPrices} from "./prices";
 import {advise} from "./advisor";
 import {inventory,planFor} from "../grand/catalog";
 import { planReviews, refreshPlans, publishedPlan } from "./plan-import";
@@ -652,6 +653,12 @@ async function handleApi(
     const choice=await advise(request,env).catch(()=>null);
     return json({choice},requestId,200,"no-store");
   }
+  if(path==="/api/grand-park/prices"&&request.method==="GET"){
+    const data=await readSeries(env.ASSETS).catch(()=>null);
+    if(!data)return json({error:"market_unavailable"},requestId,503,"no-store");
+    if(!data.checked&&new URL(request.url).hostname==="home.orangecloud.vn")ctx?.waitUntil(bootstrapPrices(env.ASSETS));
+    return json(data,requestId,200,"public, max-age=900");
+  }
   if(path==="/api/grand-park/config"){
     return json({enabled:env.GRAND_PARK_ENABLED!=="0"},requestId,200,"no-store");
   }
@@ -726,6 +733,10 @@ async function handleApi(
 
 export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if(_controller.cron==="15 23 * * *"){
+      ctx.waitUntil(refreshPrices(env.ASSETS));
+      return;
+    }
     ctx.waitUntil(refreshPlans(env).then(states=>console.info("S1.01 source status",states))
       .catch(()=>console.error("S1.01 refresh unavailable")));
     // Weekly blog draft suggestion — never auto-publishes.

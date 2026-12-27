@@ -1,17 +1,9 @@
+import {Trends} from "./Trend";
 import {useState} from "react";
 import {buildings} from "./atlas";
 import {districts} from "./District";
 import {fmt,type Money,type Unit} from "./inventory";
 
-// By district and bedroom count. Values in million VND. No extrapolation
-// for groups without a representative central ask in the source.
-type Quote=[price:number|null,sales:number,rent:number|null,leases:number];
-const quotes:Record<number,Quote[]>={
-  0:[[1600,8,6,10],[1960,24,7,72],[2750,25,7.5,125],[3250,10,10,37]],
-  1:[[1600,6,5.8,33],[2100,9,7,59],[2830,25,8.5,207],[3600,7,13,35]],
-  3:[[null,4,5.5,9],[3050,9,9.5,42],[4700,15,12.25,94],[8400,6,24,11]],
-  5:[[null,1,null,0],[2550,14,10,7],[3650,10,12,38],[4300,5,15.5,4]]
-};
 const earlier:Record<string,[string,number,number]>={
   "0/Studio":["Studio",1700,6],"0/2PN":["2PN 1 WC",2650,7.5],"0/3PN":["3PN",3680,11],
   "1/Studio":["Studio",1950,6],"1/2PN":["2PN 2 WC",3200,8],"1/2PN+":["2PN+",3600,10],
@@ -28,7 +20,7 @@ function read(id:string):Snapshot[]{
 }
 export function Market({address,unit,value,change}:{address:string;unit:Unit;value:Money;change:(v:Money)=>void}){
   const zone=buildings.find(b=>b[0]===address.split("/")[0])![1];
-  const [price,count,rent,leases]=quotes[zone][unit.beds];
+
   const old=earlier[zone+"/"+unit.kind];
   const id="ancu.quotes.v1."+address;
   const [log,setLog]=useState(()=>read(id));
@@ -44,13 +36,8 @@ export function Market({address,unit,value,change}:{address:string;unit:Unit;val
   return <section className="ac-market">
     <h3>Giá rao · {districts[zone][0]}</h3>
     <small>{unit.beds?unit.beds+" phòng ngủ, gồm cả loại +":"Studio"} · Số liệu nhóm căn, chưa có giá giao dịch của {unit.code}.</small>
-    <div className="ac-quotes">
-      <div>Bán<strong>{price?fmt(price)+" triệu":"Chưa đủ mẫu"}</strong><small>{count} tin · 03/11–15/12/2026</small></div>
-      <div>Thuê mỗi tháng<strong>{rent?fmt(rent)+" triệu":"Chưa đủ mẫu"}</strong><small>{leases?leases+" tin":"Thiếu dữ liệu"} · 27/12/2026</small></div>
-    </div>
-    <small>Mức giữa từ <a href="https://tuananhrealty.com/blog/gia-can-ho-vinhomes-grand-park-theo-phan-khu" target="_blank" rel="noreferrer">Tuan Anh Realty</a> và <a href="https://cudangrandpark.com/gia-thue-can-ho-vinhomes-grand-park/" target="_blank" rel="noreferrer">Cư Dân Grand Park</a>. Tin có thể trùng, khác diện tích, nội thất và phí.</small>
+    <Trends zone={zone} beds={unit.beds} locked={!!value.price||!!value.rent} apply={(price,rent)=>change({...value,price:String(price),rent:String(rent)})}/>
     {old&&<details><summary>Mốc tham khảo tháng 6–9/2026</summary><p>{old[0]} · Bán {fmt(old[1])} triệu · Thuê {fmt(old[2])} triệu/tháng.</p><small><a href="https://grandpark.dhlandgroup.vn/co-nen-mua-can-ho-vinhomes-grand-park-de-cho-thue/">DH Land</a> dùng nhóm tin khác. Không suy ra mức tăng giảm của căn từ hai nguồn.</small></details>}
-    {price&&rent&&<button type="button" disabled={!!value.price||!!value.rent} onClick={()=>change({...value,price:String(price),rent:String(rent)})}>Thử với hai mức giá rao</button>}
     <details><summary>Lịch sử giá căn này ({log.length})</summary>
       <p>Nhập giá mua và thuê bên dưới, chọn ngày rồi lưu. Dữ liệu chỉ lưu trên trình duyệt này theo từng căn. Mỗi ngày lưu một mốc.</p>
       <div className="gp-fields"><label>Ngày ghi nhận<input type="date" value={day} max={today} onChange={e=>date(e.target.value)}/></label>

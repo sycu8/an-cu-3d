@@ -125,6 +125,7 @@ test("Grand Park · 17 towers, same stack across buildings, constrained advisor"
 
 for(const width of [360,1280]){
   test("New home, estate comparison, traced plan and personal price log "+width,async({page})=>{
+    await page.clock.setFixedTime(new Date("2026-12-27T04:00:00Z"));
     await page.setViewportSize({width,height:850});
     await page.goto("/",{waitUntil:"domcontentloaded"});
     await expect(page.locator(".ac-panorama img")).toBeVisible();

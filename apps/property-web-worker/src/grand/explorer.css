@@ -43,11 +43,8 @@
 @media(max-width:780px){.gp nav button:last-child{grid-column:span 3}.gp .gp-row button{max-width:100%;flex-shrink:1}}
 .ac-market{border-top:3px solid #bf6f43;padding:1rem 0 1.6rem;overflow-wrap:anywhere}
 .ac-market h3{margin-top:0}
-.ac-quotes{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
-.ac-quotes>div{background:#edf2ec;padding:.9rem;border-radius:.75rem;font-size:.88rem}
-.ac-quotes strong{display:block;font-size:1.18rem}
 .ac-market summary{cursor:pointer;font-weight:600;padding:.65rem 0}
-.ac-market button{margin:.4rem 0}
+.ac-market button:not(.at-bars button){margin:.4rem 0}
 .gp nav.gp-row{gap:.25rem;border:0;background:#e6ebe6;border-radius:14px;padding:.35rem}
 .gp nav.gp-row button{flex:1 0 auto;border:none;background:none;font-weight:500}
 .gp nav.gp-row button[aria-pressed=true]{background:#103f3a;color:white}

@@ -1,0 +1,10 @@
+.ac-geo{margin-block:1rem;border:1px solid #c6d8d0;border-radius:1rem;padding:clamp(.65rem,2vw,1rem);min-width:0;background:#f5f8f3;color:#163d35}
+.ac-geo small{display:block;line-height:1.55;margin-top:.6rem}
+.geo-top,.geo-controls{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.geo-controls{justify-content:flex-start;margin:.8rem 0}
+.ac-geo :is(.geo-top,.geo-controls) button,.ac-geo div[role=status] button{cursor:pointer;min-height:44px;background:white;color:#15473e;border:1px solid #aec6ba;padding:.5rem .7rem;border-radius:.65rem;font:inherit;font-size:.9rem}
+.ac-geo .geo-top button,.ac-geo button[aria-pressed=true]{background:#105c50;color:white}
+.ac-geo button:disabled{opacity:.55;cursor:default}
+.geo-canvas{width:100%;height:clamp(320px,55vh,550px);border-radius:.8rem;overflow:hidden;background:#e4ede5}
+.ac-geo .geo-canvas .maplibregl-ctrl button{padding:0;border:0;border-radius:0;width:36px;height:36px;min-height:36px;background-color:#fff}
+.ac-geo .geo-canvas .maplibregl-ctrl-attrib button{width:24px;height:24px;min-height:0}

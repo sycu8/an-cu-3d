@@ -1,3 +1,7 @@
+import {AreaPrices} from "./Trend";
+import {Geo} from "./Geo";
+import {estateCenters} from "./locations";
+import {Skyline} from "./Skyline";
 import {Market} from "./Market";
 import {bearing} from "./geometry";
 import { District, districts } from "./District";
@@ -18,7 +22,14 @@ const tabs=["Toàn khu","Mặt bằng tầng","Xem 2D","Xem 3D","Phân tích","S
 const fields:Record<keyof Money,string>={
   price:"Giá mua",setup:"Chi phí ban đầu khác",rent:"Giá thuê mỗi tháng",empty:"Số tháng trống mỗi năm",costs:"Chi phí mỗi tháng",debt:"Trả nợ mỗi tháng"
 };
-function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:string,n:number)=>void}){
+function Site({floor,tower,choose,code}:{code:string;floor:number;tower:string;choose:(tower:string,n:number)=>void}){
+  const [scene,setScene]=useState(true);
+  function pin(t:string){
+    setZone(buildings.find(b=>b[0]===t)![1]);
+    setPreview(t);
+    setTower(false);
+    setScene(true);
+  }
   const [angle,rotate]=useState(32);
   const [zone,setZone]=useState(buildings.find(b=>b[0]===tower)?.[1]??0);
   const [showTower,setTower]=useState(false);
@@ -32,31 +43,35 @@ function Site({floor,tower,choose}:{floor:number;tower:string;choose:(tower:stri
   const scale=230/Math.max(width,height);
   return <div className="gp-grid"><div>
     <div className="gp-row">
-      <button aria-pressed={!showTower} onClick={()=>setTower(false)}>Sơ đồ toàn khu</button>
+      <button aria-pressed={!showTower&&scene} onClick={()=>{setTower(false);setScene(true)}}>Toàn cảnh 3D</button>
+      <button aria-pressed={!showTower&&!scene} onClick={()=>{setTower(false);setScene(false)}}>Sơ đồ toàn khu</button>
       <button aria-pressed={showTower} onClick={()=>{setTower(true);setZone(buildings.find(b=>b[0]===preview)?.[1]??0)}}>Mô hình tòa {preview}</button>
     </div>
-    {!showTower?<District zone={zone} pick={i=>{if(zone!==i)setPreview(tower);setZone(i)}}/>:<>
+    {!showTower?scene?<Skyline tower={preview} code={preview===tower?code:undefined} floor={at} pick={pin} enter={()=>choose(preview,at)}/>:<District zone={zone} pick={i=>{if(zone!==i)setPreview(tower);setZone(i)}}/>:<>
     <div className="gp-board">
       <svg viewBox="0 0 520 435" aria-label={"Mô hình khối tòa "+preview+" theo tầng, tỷ lệ minh họa"}>
         <ellipse cx="258" cy="362" rx="199" ry="50" fill="#bfd0ba"/>
         {floors.map(n=><g key={n} transform={"translate(260 "+(367-(n-3)*245/(top-3))+") scale(1 .34) rotate("+angle+") scale("+scale+") translate("+(-width/2)+" "+(-height/2)+")"} onClick={()=>choose(preview,n)} style={{cursor:"pointer"}}>
-          <title>{preview} · Tầng {n}</title>
-          {inventory(preview,n).map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill={n===at?"#e58542":n===top?"#fffdf1":"#86b5a7"} stroke="#29594d" strokeWidth={1/scale}/>)}
+          <title>{preview+" · Tầng "+n}</title>
+          {inventory(preview,n).map(u=><rect key={u.code} x={u.x} y={u.y} width={u.width} height={u.height} fill={n===at&&preview===tower&&u.code===code?"#8a251c":n===at?"#e58542":n===top?"#fffdf1":"#86b5a7"} stroke="#29594d" strokeWidth={1/scale}/>)}
         </g>)}
         <text x="16" y="31" fill="#1b564b" fontWeight="bold">{preview} · {districts[zone][0]}</text>
         <text x="16" y="55" fill="#885129">Tầng {at}</text>
       </svg>
       <label>Góc xoay <input type="range" min="0" max="360" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
     </div>
-    <small>Hình khối minh họa các tầng căn hộ 3–{top} của {preview}. Vị trí các ô theo thứ tự mã, chưa xác minh cao độ và đường bao.</small></>}
+    <small>{preview===tower&&"Ô đỏ chỉ mã "+code+" trên tầng đang chọn. "}Hình khối minh họa các tầng căn hộ 3–{top} của {preview}. Vị trí các ô theo thứ tự mã, chưa xác minh cao độ và đường bao.</small></>}
+    <Geo name="Grand Park" center={estateCenters.manhattan} tower={preview} onTower={pin}>
+      <small>Chọn chấm trên bản đồ để xem tòa. Tâm tòa tham khảo, chưa định vị cửa từng căn.</small>
+    </Geo>
   </div><div>
-    <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{if(zone!==i)setPreview(tower);setZone(i);setTower(false)}}>{a}</button>)}</div>
+    <h2>Phân khu dự án</h2><p>271 ha · Nguyễn Xiển – Phước Thiện · TP.HCM</p><div className="gp-row">{districts.map(([a],i)=><button key={a} aria-pressed={i===zone} onClick={()=>{if(zone!==i)setPreview(tower);setZone(i);setTower(false);setScene(false)}}>{a}</button>)}</div>
     <p>{districts[zone][1]} <a href={"https://market.vinhomes.vn/"+districts[zone][2]}>Xem nguồn</a></p>
     {zone===2&&<Link className="btn" to="/projects?type=house&estate=manhattan">Xem nhà phố và biệt thự The Manhattan →</Link>}
-    <Directory key={zone+"-"+tower} zone={zone} initial={tower} floor={floor} preview={setPreview} choose={choose}/>
+    <Directory key={zone+"-"+preview} zone={zone} initial={preview} floor={at} preview={t=>{setPreview(t);setScene(true)}} choose={choose}/>
     <h3>Vị trí và tiện ích</h3><p>Xem đường vào dự án, công viên và các điểm xung quanh trước khi chọn căn.</p>
     <div className="gp-row"><Link to={"/map?project="+slug}>Mở bản đồ</Link><a href="https://market.vinhomes.vn/phan-khu/the-rainbow-vinhomes-grand-park">Tổng mặt bằng The Rainbow</a></div>
-  </div></div>
+  </div><div style={{gridColumn:"1 / -1"}}><AreaPrices key={zone} zone={zone}/></div></div>
 }
 function Floor({selected,choose}:{selected:Unit;choose:(u:Unit)=>void}){
   return <div className="gp-board"><svg viewBox="-4 4 288 670" role="img" aria-label="Sơ đồ vị trí 19 căn trên tầng">
@@ -157,7 +172,7 @@ export default function Explorer(){
       <label>Căn <select aria-label="Mã căn" value={unit.code} onChange={e=>{const p=pending.current??active;go(p.view==="site"?"floor":p.view,inventory(p.tower,p.floor).find(u=>u.code===e.target.value)!,p.floor,p.tower)}}>{list.map(u=><option value={u.code} key={u.code}>{u.code} · {u.kind}</option>)}</select></label>
     </div>
     <nav className="gp-row" aria-label="Khám phá căn hộ">{views.map((v,i)=><button key={v} onClick={()=>go(v)} aria-pressed={view===v}>{tabs[i]}{v==="compare"&&saved.length?" ("+saved.length+")":""}</button>)}</nav>
-    {view==="site"&&<Site floor={floor} tower={tower} choose={(t,n)=>go("floor",unit,n,t)}/>}
+    {view==="site"&&<Site key={tower} code={unit.code} floor={floor} tower={tower} choose={(t,n)=>go("floor",unit,n,t)}/>}
     {view==="floor"&&<div className="gp-grid">{tower==="S1.01"?<Floor selected={unit} choose={u=>go("floor",u)}/>:<LevelMap tower={tower} floor={floor} code={unit.code} choose={c=>go("floor",list.find(u=>u.code===c)!)}/>}<div><h2>{list.length} căn trên tầng {floor}</h2>
       <div className="gp-codes">{list.map(u=><button key={u.code} onClick={()=>go("floor",u)} aria-pressed={u===unit}>{u.code}</button>)}</div>{facts}
       <div className="gp-row"><button className="gp-main" onClick={()=>go("2d")}>Mở mặt bằng {unit.code}</button>{shortlist}</div></div></div>}
