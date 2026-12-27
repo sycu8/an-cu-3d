@@ -12,7 +12,7 @@ for(const width of [360,1280]){
     await page.getByText("Hiện nền đường và tiện ích").click();
     await expect(page.getByText("Một phần nền đường chưa tải được.")).toBeVisible();
     await page.getByLabel("Xoay khu nhà").fill("115");
-    await page.getByLabel("Tòa có tọa độ").selectOption("S6.03");
+    await page.getByRole("combobox",{name:/Tòa có tọa độ/}).selectOption("S6.03");
     await page.getByText("Phóng gần tòa").click();
     const trend=page.locator(".at-area");
     await expect(trend.getByLabel("Phân khu giá")).toHaveValue("1");

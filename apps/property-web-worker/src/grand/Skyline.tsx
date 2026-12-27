@@ -59,7 +59,7 @@ export function Skyline({tower,floor,code,pick,enter}:{tower:string;floor:number
     <div className="gp-row"><label>Xoay khu nhà <input type="range" min="-180" max="180" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
       {pin&&<button onClick={()=>zoom(!near)}>{near?"Thu nhỏ":"Phóng gần tòa"}</button>}
     </div>
-    <label>Tòa có tọa độ <select value={pin?tower:""} onChange={e=>pick(e.target.value)}>
+    <label>Tòa có tọa độ <select aria-label="Tòa có tọa độ" value={pin?tower:""} onChange={e=>pick(e.target.value)}>
       {!pin&&<option disabled value="">Chọn tòa</option>}
       {Object.keys(towers).sort().map(t=><option key={t}>{t}</option>)}</select></label>
     <p>{tower} · Tầng {floor}{code&&" · "+code}</p>
