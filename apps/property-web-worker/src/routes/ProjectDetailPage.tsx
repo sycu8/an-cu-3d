@@ -99,7 +99,7 @@ export default function ProjectDetailPage() {
     project.apartmentTypes.length
       ? {
           label: "Loại căn",
-          value: project.apartmentTypes
+          value: project.slug === "vinhomes-grand-park" ? "Studio · 1 PN+ · 2 PN · 2 PN+ · 3 PN (S1.01)" : project.apartmentTypes
             .map((a) => bedroomLabel(a.bedrooms))
             .filter((v, i, arr) => arr.indexOf(v) === i)
             .join(" · "),
@@ -111,7 +111,7 @@ export default function ProjectDetailPage() {
     priceRange ? { label: "Giá (đã xác minh)", value: priceRange } : null,
   ].filter((f): f is { label: string; value: string } => Boolean(f));
 
-  const exploreHref = selectedApt
+  const exploreHref = project.slug === "vinhomes-grand-park" ? "/projects/vinhomes-grand-park/3d?view=floor" : selectedApt
     ? `/projects/${project.slug}/apartments/${selectedApt.slug}`
     : `/projects/${project.slug}/apartments`;
   const compareHref = selectedApt
@@ -137,7 +137,7 @@ export default function ProjectDetailPage() {
           </p>
           <div className="project-hero-actions">
             <Link to={exploreHref} className="btn btn-primary btn-lg">
-              Khám phá căn hộ
+              {project.slug === "vinhomes-grand-park" ? "Chọn căn theo tầng" : "Khám phá căn hộ"}
             </Link>
             <Link to={`/projects/${project.slug}/3d`} className="btn btn-hero-ghost btn-lg">
               Khám phá toàn khu
@@ -183,6 +183,13 @@ export default function ProjectDetailPage() {
             </p>
           </header>
 
+          {project.slug === "vinhomes-grand-park" && (
+            <article className="masterplan-precinct">
+              <h3>The Rainbow · Tòa S1.01</h3>
+              <p>Chọn một trong 19 mã căn trên mỗi tầng từ 3 đến 25. Xem sơ đồ, thử nội thất và so sánh dòng tiền.</p>
+              <Link className="btn btn-primary" to={exploreHref}>Mở mặt bằng tầng</Link>
+            </article>
+          )}
           {precincts.length > 0 ? (
             <div className="masterplan-explorer" role="list">
               {precincts.map((p) => (
@@ -218,6 +225,7 @@ export default function ProjectDetailPage() {
           )}
         </section>
 
+        {project.slug !== "vinhomes-grand-park" && <>
         {/* SECTION 02 — Choose apartment */}
         <section className="project-section" id="apartments">
           <header className="project-section-head">
@@ -374,6 +382,7 @@ export default function ProjectDetailPage() {
           )}
         </section>
 
+        </>}
         {/* SECTION 05 — Location */}
         <section className="project-section" id="location">
           <header className="project-section-head">

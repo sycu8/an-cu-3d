@@ -106,7 +106,7 @@ export async function serveMedia(
     return jsonError(400, "invalid_key", requestId);
   }
   const key = normalizeR2Key(rawKey);
-  if (!key || !isSafeR2Key(key)) {
+  if (!key || key.startsWith("private-plans/") || !isSafeR2Key(key)) {
     return jsonError(400, "invalid_key", requestId);
   }
 

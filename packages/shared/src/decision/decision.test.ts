@@ -133,8 +133,9 @@ describe("unit fit", () => {
       bedrooms: 2,
       floorplanVerified: false,
     });
-    expect(result.sufficient).toBe(true);
-    expect(result.overall).toBeGreaterThan(50);
+    expect(result.sufficient).toBe(false);
+    expect(result.overall).toBeNull();
+    expect(result.components.filter(c=>c.score != null).map(c=>c.key)).toEqual(["space"]);
     const space = result.components.find((c) => c.key === "space");
     expect(space?.score).toBe(1);
   });

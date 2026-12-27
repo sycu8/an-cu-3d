@@ -1,3 +1,4 @@
+import { planReviews, refreshPlans, publishedPlan } from "./plan-import";
 import { slugifyProjectName } from "@ancu/shared";
 import { getProjectBySlug, getProjectSummaries } from "../data/gamuda-projects";
 import {
@@ -413,6 +414,25 @@ async function handleAdmin(
     );
   }
 
+  if (path === "/api/admin/grand-park/plans") {
+    try {
+      let states: string[] | undefined;
+      if (request.method === "POST") {
+        const input = await request.json().catch(()=>null) as {action?:string;digest?:string}|null;
+        if (input?.action === "refresh") {
+          states = await refreshPlans(env);
+        } else if ((input?.action === "approved" || input?.action === "rejected") && typeof input.digest === "string") {
+          const changed = await env.DB.prepare("UPDATE plan_reviews SET state=?, reviewed_by=?, updated_at=CURRENT_TIMESTAMP WHERE digest=? AND state='review' AND project_slug='vinhomes-grand-park' AND tower='S1.01'")
+            .bind(input.action, auth.user.username, input.digest).run();
+          if (!changed.meta.changes) return json({error:"stale_review"},requestId,409,"no-store");
+        } else return json({error:"invalid_review"},requestId,400,"no-store");
+      } else if(request.method !== "GET") return methodNotAllowed(requestId);
+      return json({rows:await planReviews(env),states},requestId,200,"no-store");
+    } catch {
+      return json({error:"review_unavailable"},requestId,503,"no-store");
+    }
+  }
+
   if (path === "/api/admin/projects" && request.method === "GET") {
     const merged = await mergeAdminProjects(env);
     const jobs = await listBuildJobs(env.DB).catch(() => []);
@@ -626,6 +646,13 @@ async function handleApi(
   const admin = await handleAdmin(request, env, ctx, requestId);
   if (admin) return admin;
 
+  const planPath = path.match(/^\/api\/projects\/vinhomes-grand-park\/S1\.01\/(\d{1,2})\/(CH-\d{2})$/);
+  if (planPath) {
+    const doc = await publishedPlan(env,Number(planPath[1]),planPath[2]).catch(()=>null);
+    if(!doc)return json({error:"not_published"},requestId,404,"no-store");
+    return json({doc},requestId,200,"public, max-age=3600");
+  }
+
   if (path === "/api/health" && request.method === "GET") {
     let dbStatus = "seed";
     try {
@@ -683,6 +710,8 @@ async function handleApi(
 
 export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(refreshPlans(env).then(states=>console.info("S1.01 source status",states))
+      .catch(()=>console.error("S1.01 refresh unavailable")));
     // Weekly blog draft suggestion — never auto-publishes.
     ctx.waitUntil(
       (async () => {

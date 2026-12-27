@@ -1,5 +1,7 @@
+import { legacy, slug as pilot } from "../grand/inventory";
+import { Diagram } from "../grand/Diagram";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import {
   DEFAULT_MATERIAL_PALETTES,
   filterProjectMedia,
@@ -20,8 +22,7 @@ import { ViewModeBar } from "../components/ViewModeBar";
 import { useProject } from "../hooks/useProjects";
 import { resolveFloorPlanForUnit } from "../data/sample-floorplans";
 import { loadLifestylePreferences } from "../lib/lifestylePreferences";
-import { QaPanel } from "../viewer/QaPanel";
-import "../viewer/QaPanel.css";
+
 import "./ApartmentViewerPage.css";
 
 const FloorPlanViewer = lazy(() =>
@@ -38,7 +39,7 @@ export default function ApartmentViewerPage() {
   const { slug, unit } = useParams<{ slug: string; unit: string }>();
   const [params, setParams] = useSearchParams();
   const state = useProject(slug);
-  const [overlayOpacity, setOverlayOpacity] = useState(0.35);
+  const overlayOpacity = 0.35;
   const [autoCycling, setAutoCycling] = useState(true);
   const [lighting, setLighting] = useState<LightingPreset>("day");
   const [paletteLabel, setPaletteLabel] = useState(DEFAULT_MATERIAL_PALETTES[0]!.label);
@@ -78,6 +79,7 @@ export default function ApartmentViewerPage() {
   }
 
   const project = state.data;
+  if (project.slug === pilot) return <Navigate replace to={legacy(unit ?? null, params.get("view"))} />;
   const apt = project.apartmentTypes.find((a) => a.slug === unit);
   const resolved = resolveFloorPlanForUnit({
     floorplanKey: apt?.floorplanKey,
@@ -129,7 +131,7 @@ export default function ApartmentViewerPage() {
       ? "Chưa có mặt bằng 2D đã xác minh cho căn này."
       : "Chưa có phối cảnh đã xác minh cho căn này.";
   const webglMode =
-    viewMode === "2d" ? "top" : viewMode === "perspective" ? "perspective" : null;
+    viewMode === "perspective" ? "perspective" : null;
 
   return (
     <div className="container apartment-viewer-page">
@@ -164,20 +166,19 @@ export default function ApartmentViewerPage() {
         counts={{ "2d": floorplan2d.length, perspective: perspectives.length }}
       />
 
+      {viewMode === "2d" && <Diagram doc={floorPlan} />}
       {webglMode ? (
         <section className="apartment-webgl-plan" aria-label="Mặt bằng WebGL">
           <p className="viewer-hint">
-            {viewMode === "2d"
-              ? "Mặt bằng 2D được đùn WebGL (tường / cửa / cửa sổ) từ cùng dữ liệu vector với chế độ 3D."
-              : "Phối cảnh WebGL từ mặt bằng vector — kéo để xoay, cuộn để phóng to."}
+            Phối cảnh từ mặt bằng · kéo để xoay, cuộn để phóng to.
           </p>
           <Suspense fallback={<div className="viewer-fallback">Đang tải WebGL…</div>}>
             <FloorPlanViewer
               document={floorPlan}
               mode={webglMode}
-              showFurniture={viewMode !== "2d"}
+              showFurniture
               showLabels
-              roomOverlayOpacity={viewMode === "2d" ? 0.95 : overlayOpacity}
+              roomOverlayOpacity={overlayOpacity}
               lightingPreset={lighting}
               materialPalette={palette}
             />
@@ -185,7 +186,7 @@ export default function ApartmentViewerPage() {
         </section>
       ) : null}
 
-      {viewMode === "2d" || viewMode === "perspective" ? (
+      {galleryItems.length > 0 && (viewMode === "2d" || viewMode === "perspective") ? (
         <section className="apartment-media" aria-label="Thư viện hình ảnh">
           <MediaGallery items={galleryItems} emptyLabel={galleryEmpty} />
           <p className="apartment-media-note">
@@ -207,11 +208,6 @@ export default function ApartmentViewerPage() {
             >
               <FloorPlanViewerWithControls document={floorPlan} />
             </Suspense>
-            <QaPanel
-              document={floorPlan}
-              overlayOpacity={overlayOpacity}
-              onOverlayOpacityChange={setOverlayOpacity}
-            />
           </div>
         </>
       ) : null}
