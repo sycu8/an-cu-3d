@@ -1,15 +1,14 @@
 # AnCư 3D
 
-**Hiểu căn nhà trước khi gọi là nhà.**  
-**Explore. Compare. Decide.**
+[**Xem mặt bằng**](https://home.orangecloud.vn/) &nbsp; · &nbsp; [What you can do today](#what-you-can-do-today) · [Trust model (visitor-facing)](#trust-model-visitor-facing) · [Monorepo setup](#monorepo-setup)
 
-Live site: https://home.orangecloud.vn
+Explore floor plans, walk through spaces in 3D and compare homes by your own priorities, with source and uncertainty cues.
+
+Xem mặt bằng, khám phá không gian 3D và so sánh căn hộ theo nhu cầu của gia đình.
+
+> **Try it** · Start with a floor plan. Check which dimensions have supporting evidence before comparing layouts or exploring a room in 3D.
 
 [![CI](https://github.com/sycu8/an-cu-3d/actions/workflows/ci.yml/badge.svg)](https://github.com/sycu8/an-cu-3d/actions/workflows/ci.yml)
-
-AnCư 3D is a **trust-first property decision platform** — not another listing site.
-
-It helps people understand a home *before* they call it home: floor plans you can trust (or clearly distrust), space you can walk in 3D, location you can reason about, and comparisons driven by *your* priorities — never by invented facts.
 
 Reference experience: **Vinhomes Grand Park** (and related HCMC master-planned projects), on the **Cloudflare Developer Platform** (Workers · D1 · R2 · Queues / Workflows).
 
